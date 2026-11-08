@@ -10,7 +10,7 @@ import {
 } from 'react-router-dom';
 import { User, ContentItem } from './types';
 import { api, getStoredToken, removeStoredToken, setStoredUser } from './services/api';
-import { Navbar } from './components/Navbar';
+import { AppShell } from './components/shell/AppShell';
 import { LoginView } from './views/LoginView';
 import { RegisterView } from './views/RegisterView';
 import { LibraryView } from './views/LibraryView';
@@ -85,15 +85,12 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <Navbar
-        user={currentUser}
-        onLogout={onLogout}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-      />
-      <main className="flex-1 pb-16">
-        <Outlet />
-      </main>
+    <AppShell
+      user={currentUser}
+      onLogout={onLogout}
+      onOpenProfile={() => setIsProfileModalOpen(true)}
+    >
+      <Outlet />
       <ProfileModal
         isOpen={isProfileModalOpen}
         user={currentUser}
@@ -101,9 +98,15 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
         onUserUpdated={onUserUpdated}
         onAccountDeleted={onAccountDeleted}
       />
-    </div>
+    </AppShell>
   );
 }
+
+// Temporary: the login/register screens are not migrated yet and expect the old light
+// text on a dark page (removed when they move to the tokens, step 7).
+const LegacyScreen = ({ children }: { children: React.ReactNode }) => (
+  <div className="text-slate-100">{children}</div>
+);
 
 function ClassesPage({ currentUser, onWatchVideo }: Pick<AppProps, 'currentUser'> & {
   onWatchVideo: (item: ContentItem) => void;
@@ -246,24 +249,28 @@ export default function App() {
 
     if (view === 'login') {
       return (
-        <LoginView
-          onLoginSuccess={(user) => {
-            setCurrentUser(user);
-            navigate(getReturnPath(location.state), { replace: true });
-          }}
-          onNavigateToRegister={() => navigate('/register', { state: location.state })}
-        />
+        <LegacyScreen>
+          <LoginView
+            onLoginSuccess={(user) => {
+              setCurrentUser(user);
+              navigate(getReturnPath(location.state), { replace: true });
+            }}
+            onNavigateToRegister={() => navigate('/register', { state: location.state })}
+          />
+        </LegacyScreen>
       );
     }
 
     return (
-      <RegisterView
-        onRegisterSuccess={(user) => {
-          setCurrentUser(user);
-          navigate(getReturnPath(location.state), { replace: true });
-        }}
-        onNavigateToLogin={() => navigate('/login', { state: location.state })}
-      />
+      <LegacyScreen>
+        <RegisterView
+          onRegisterSuccess={(user) => {
+            setCurrentUser(user);
+            navigate(getReturnPath(location.state), { replace: true });
+          }}
+          onNavigateToLogin={() => navigate('/login', { state: location.state })}
+        />
+      </LegacyScreen>
     );
   };
 

@@ -5,12 +5,11 @@
  * click, no close button) - the question modal relies on that.
  */
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button, IconButton } from './Button';
+import { FOCUSABLE_SELECTOR, useFocusTrap } from './useFocusTrap';
 import { cn } from './utils';
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const SIZES = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' };
 
@@ -41,50 +40,12 @@ export const Modal: React.FC<ModalProps> = ({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const panel = panelRef.current;
+  useFocusTrap(isOpen, panelRef, {
+    onEscape: onClose,
     // The first field or button of the content, not the close button in the header.
-    const first =
-      initialFocusRef?.current ??
-      bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE) ??
-      panel?.querySelector<HTMLElement>(FOCUSABLE) ??
-      panel;
-    first?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && onCloseRef.current) {
-        e.stopPropagation();
-        onCloseRef.current();
-        return;
-      }
-      if (e.key !== 'Tab' || !panel) return;
-      const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (focusables.length === 0) {
-        e.preventDefault();
-        return;
-      }
-      const firstEl = focusables[0];
-      const lastEl = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === firstEl) {
-        e.preventDefault();
-        lastEl.focus();
-      } else if (!e.shiftKey && document.activeElement === lastEl) {
-        e.preventDefault();
-        firstEl.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus();
-    };
-  }, [isOpen, initialFocusRef]);
+    initialFocus: () => initialFocusRef?.current ?? bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR),
+  });
 
   if (!isOpen) return null;
 

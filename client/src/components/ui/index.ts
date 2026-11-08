@@ -21,4 +21,5 @@ export { FilterChips, SegmentedControl, TabPanel, Tabs } from './Tabs';
 export type { SegmentOption, TabItem } from './Tabs';
 export { ThemeSwitcher } from './ThemeSwitcher';
 export { Tooltip } from './Tooltip';
+export { useFocusTrap } from './useFocusTrap';
 export { cn, rovingIndex } from './utils';

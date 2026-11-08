@@ -186,7 +186,8 @@ other):
 | `sidebar-ink` | `#FFFFFF` | `#E7ECF4` | Item text and icons |
 | `sidebar-hover` | `#174CB0` | `#18233A` | Item hover |
 | `sidebar-active` | `#FFFFFF` | `#1A2D50` | Active item pill |
-| `sidebar-active-ink` | `#1D5FD8` | `#9ABDF8` | Active item text, and the active bar in dark |
+| `sidebar-active-ink` | `#1D5FD8` | `#9ABDF8` | Active item text |
+| `sidebar-indicator` | `#FFFFFF` | `#9ABDF8` | The 3px bar beside the active item (white on blue 5.71; light blue on navy ≥ 7) |
 | `sidebar-focus` | `#FFFFFF` | `#9ABDF8` | Focus ring inside the sidebar |
 
 **Fixed media colors** (the same in both themes, decision on special cases):
@@ -405,7 +406,8 @@ fade (Risk R1), and all of it is off under `prefers-reduced-motion`.
 | Remembered | `localStorage['FocusTube_sidebar'] = 'expanded' \| 'collapsed'`, in `try/catch` |
 | Toggle | Bottom button "כווץ תפריט" / "הרחב תפריט", with `aria-expanded` and `aria-controls` |
 | Items | ספרייה, הסרטונים שלי, כיתות, היסטוריה: the same `NavLink`s and `to` values (`end` on Library). `aria-current="page"` comes from `NavLink` |
-| Active item | `sidebar-active` pill + `sidebar-active-ink` text + bold + a 3px bar on the inner edge |
+| Active item | `sidebar-active` pill + `sidebar-active-ink` text + bold + a 3px `sidebar-indicator` bar on the outer edge |
+| Requests badge | Orange `CountBadge` on "כיתות": the number of classes the user owns with pending join requests. Data: the shell calls the existing `GET /api/classes` (read-only) on login and on each navigation; no polling |
 | Collapsed | The text becomes the accessible name and a tooltip on hover **and** focus |
 | Footer | Theme switcher (§2.7), avatar + name → profile ("פרופיל"), "התנתק" |
 | Keyboard | Tab in order; Arrow Up/Down move between nav items |
@@ -515,7 +517,9 @@ YouTube iframe (Risk R3), and I'd ask first.
 | `DirIcon` | `name: 'back' \| 'forward' \| 'expand' \| 'collapse'` | |
 | `ThemeSwitcher` | `compact?` | Radio group (§2.7); uses `useTheme` |
 | `VisuallyHidden` | `children` | Labels that are read but not shown |
-| `AppShell`, `Sidebar`, `SidebarNavItem`, `MobileTopBar` | as in the earlier draft (`user`, `onLogout`, `onOpenProfile`, `collapsed`, `onToggle`, ...) | **Step 3**, not part of the primitives |
+| `AppShell` | `user`, `onLogout`, `onOpenProfile`, `children` | In `components/shell/` (not `ui/`, since it loads the requests count). Owns the collapsed state, the drawer, the skip link |
+| `Sidebar` | `id`, `user`, `collapsed`, `classesWithRequests`, `onLogout`, `onOpenProfile`, `onToggle?` (rail), `onClose?` (drawer) | One component for the rail and the drawer |
+| `useFocusTrap` | `(active, containerRef, { onEscape?, initialFocus? })` | Shared by `Modal` and the drawer |
 
 `cn(...classes)` is a 3-line helper for joining class names, written by hand rather than
 adding `clsx`.
@@ -744,7 +748,7 @@ so intermediate looks never reach main.
 |---|---|---|---|
 | 1 | **Tokens and base styles**: the `--ft-*` light and dark values, `@theme inline` utilities, the `dark:` variant, the global `:focus-visible`, `animate-enter` (opacity-only), reduced motion; `theme/score.ts`; `theme/theme.ts`; the no-flash inline script in `index.html` (`data-theme`, `color-scheme`, `theme-color`). | `index.css`, `index.html` (head script only), `theme/*` | Low. The only visible effects on unmigrated screens: the keyboard focus ring style, and native scrollbars/controls following the resolved theme (`color-scheme`) |
 | 2 | **UI primitives** (§4 except the shell), `useTheme`, `ThemeSwitcher`, `cn`. Unused by screens. A dev-only preview page (`client/ui-preview.html`, `npm run dev` → `/ui-preview.html`) shows them in both themes; it's not part of the production build. | `components/ui/*`, `theme/useTheme.ts`, `ui-preview.html`, `src/ui-preview/*` | Low |
-| 3 | **App shell + sidebar** (rail, drawer, theme switcher, skip link); `Navbar.tsx` removed; `index.html` body → tokens. | `App.tsx` (JSX only), `components/ui/AppShell…`, `index.html` | Medium |
+| 3 | **App shell + sidebar** (rail, drawer, theme switcher, requests badge, skip link); `Navbar.tsx` removed; `index.html` body → tokens. Unmigrated screens keep their old dark page through temporary legacy classes (`LEGACY_SCREEN_CLASSES` on `<main>`, `LegacyScreen` around login/register), removed as each screen migrates. | `App.tsx` (JSX only), `components/shell/*`, `index.html` | Medium |
 | 4 | **Pilot: History + SessionChart**. Review the look here, in both themes. | `HistoryView`, `SessionChart` | Low |
 | 5 | **VideoCard + Library + AddVideoModal** (check all three VideoCard users). | `VideoCard`, `LibraryView`, `AddVideoModal` | Medium |
 | 6 | **My Videos**. | `MyVideosView` | Low |

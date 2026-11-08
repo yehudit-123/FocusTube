@@ -61,6 +61,7 @@
   --ft-sidebar-hover: #174CB0;
   --ft-sidebar-active: #FFFFFF;
   --ft-sidebar-active-ink: #1D5FD8;
+  --ft-sidebar-indicator: #FFFFFF;
   --ft-sidebar-focus: #FFFFFF;
 
   /* Media frames (player, camera) stay dark in both themes */
@@ -118,6 +119,7 @@
   --ft-sidebar-hover: #18233A;
   --ft-sidebar-active: #1A2D50;
   --ft-sidebar-active-ink: #9ABDF8;
+  --ft-sidebar-indicator: #9ABDF8;
   --ft-sidebar-focus: #9ABDF8;
 
   --ft-scrim: rgb(0 0 0 / 0.65);
@@ -174,6 +176,7 @@
   --color-sidebar-hover: var(--ft-sidebar-hover);
   --color-sidebar-active: var(--ft-sidebar-active);
   --color-sidebar-active-ink: var(--ft-sidebar-active-ink);
+  --color-sidebar-indicator: var(--ft-sidebar-indicator);
   --color-sidebar-focus: var(--ft-sidebar-focus);
 
   --color-media: var(--ft-media);
