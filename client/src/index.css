@@ -1,5 +1,235 @@
 @import "tailwindcss";
 
+/*
+ * FocusTube design tokens (see DESIGN.md §2).
+ *
+ * Theme values live only here, as --ft-* variables: the light set on :root (default)
+ * and the dark set under [data-theme="dark"]. `@theme inline` turns them into
+ * semantic utilities (bg-surface, text-ink, border-border-strong, ...) that keep the
+ * var() reference, so switching data-theme re-colors everything at runtime.
+ * Components use the semantic utilities only: no hex, no bg-white, no slate-*.
+ */
+
+/* `dark:` follows the chosen theme, not only the OS setting (unused by screens today). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals */
+  --ft-canvas: #F6F8FB;
+  --ft-surface: #FFFFFF;
+  --ft-surface-muted: #F1F5F9;
+  --ft-border: #E2E8F0;
+  --ft-border-strong: #7B8AA0;
+  --ft-ink: #0F172A;
+  --ft-ink-secondary: #475569;
+  --ft-ink-muted: #5B6B82;
+
+  /* Primary (blue) and accent (orange, attention only) */
+  --ft-primary: #1D5FD8;
+  --ft-primary-hover: #174CB0;
+  --ft-primary-tint: #EAF1FC;
+  --ft-on-primary: #FFFFFF;
+  --ft-accent: #E8751A;
+  --ft-on-accent: #0F172A;
+  --ft-accent-ink: #9A4A0C;
+  --ft-accent-tint: #FDF1E7;
+  --ft-focus: #1D5FD8;
+
+  /* Status */
+  --ft-success: #15803D;
+  --ft-success-tint: #E8F6EE;
+  --ft-warning: #B45309;
+  --ft-warning-tint: #FEF3E2;
+  --ft-danger: #B91C1C;
+  --ft-danger-hover: #991B1B;
+  --ft-danger-tint: #FDECEC;
+  --ft-on-danger: #FFFFFF;
+
+  /* Concentration scores (separate from status) */
+  --ft-score-high: #15803D;
+  --ft-score-high-tint: #E8F6EE;
+  --ft-score-mid: #975A06;
+  --ft-score-mid-tint: #FEF7E0;
+  --ft-score-low: #B91C1C;
+  --ft-score-low-tint: #FDECEC;
+
+  /* Sidebar (a blue surface in light) */
+  --ft-sidebar: #1D5FD8;
+  --ft-sidebar-ink: #FFFFFF;
+  --ft-sidebar-hover: #174CB0;
+  --ft-sidebar-active: #FFFFFF;
+  --ft-sidebar-active-ink: #1D5FD8;
+  --ft-sidebar-focus: #FFFFFF;
+
+  /* Media frames (player, camera) stay dark in both themes */
+  --ft-media: #000000;
+  --ft-on-media: #FFFFFF;
+  --ft-media-overlay: rgb(0 0 0 / 0.72);
+  --ft-scrim: rgb(15 23 42 / 0.5);
+
+  /* Elevation */
+  --ft-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --ft-shadow-raised: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.06);
+  --ft-shadow-modal: 0 20px 48px rgb(15 23 42 / 0.18);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ft-canvas: #0B1120;
+  --ft-surface: #141C2E;
+  --ft-surface-muted: #1C2639;
+  --ft-border: #2A3650;
+  --ft-border-strong: #7A89A3;
+  --ft-ink: #E7ECF4;
+  --ft-ink-secondary: #B8C2D3;
+  --ft-ink-muted: #98A6BC;
+
+  --ft-primary: #76A5F5;
+  --ft-primary-hover: #9ABDF8;
+  --ft-primary-tint: #1A2D50;
+  --ft-on-primary: #0B1120;
+  --ft-accent: #F09A50;
+  --ft-on-accent: #0B1120;
+  --ft-accent-ink: #F6AE72;
+  --ft-accent-tint: #35240F;
+  --ft-focus: #76A5F5;
+
+  --ft-success: #55C98F;
+  --ft-success-tint: #11301F;
+  --ft-warning: #F2B65A;
+  --ft-warning-tint: #35270D;
+  --ft-danger: #F58C8C;
+  --ft-danger-hover: #F8A9A9;
+  --ft-danger-tint: #3D1A1F;
+  --ft-on-danger: #0B1120;
+
+  --ft-score-high: #55C98F;
+  --ft-score-high-tint: #11301F;
+  --ft-score-mid: #E9C35E;
+  --ft-score-mid-tint: #302810;
+  --ft-score-low: #F58C8C;
+  --ft-score-low-tint: #3D1A1F;
+
+  --ft-sidebar: #0E1628;
+  --ft-sidebar-ink: #E7ECF4;
+  --ft-sidebar-hover: #18233A;
+  --ft-sidebar-active: #1A2D50;
+  --ft-sidebar-active-ink: #9ABDF8;
+  --ft-sidebar-focus: #9ABDF8;
+
+  --ft-scrim: rgb(0 0 0 / 0.65);
+
+  --ft-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --ft-shadow-raised: 0 6px 16px rgb(0 0 0 / 0.45);
+  --ft-shadow-modal: 0 24px 56px rgb(0 0 0 / 0.6);
+}
+
+/*
+ * New names only (rounded-card, text-title, ...): the default rounded-lg / text-xl
+ * scales are still used by screens that are not migrated yet and must not change.
+ */
+@theme inline {
+  --font-sans: 'Rubik', 'Segoe UI', 'Arial Hebrew', Arial, sans-serif;
+
+  --color-canvas: var(--ft-canvas);
+  --color-surface: var(--ft-surface);
+  --color-surface-muted: var(--ft-surface-muted);
+  --color-border: var(--ft-border);
+  --color-border-strong: var(--ft-border-strong);
+  --color-ink: var(--ft-ink);
+  --color-ink-secondary: var(--ft-ink-secondary);
+  --color-ink-muted: var(--ft-ink-muted);
+
+  --color-primary: var(--ft-primary);
+  --color-primary-hover: var(--ft-primary-hover);
+  --color-primary-tint: var(--ft-primary-tint);
+  --color-on-primary: var(--ft-on-primary);
+  --color-accent: var(--ft-accent);
+  --color-on-accent: var(--ft-on-accent);
+  --color-accent-ink: var(--ft-accent-ink);
+  --color-accent-tint: var(--ft-accent-tint);
+  --color-focus: var(--ft-focus);
+
+  --color-success: var(--ft-success);
+  --color-success-tint: var(--ft-success-tint);
+  --color-warning: var(--ft-warning);
+  --color-warning-tint: var(--ft-warning-tint);
+  --color-danger: var(--ft-danger);
+  --color-danger-hover: var(--ft-danger-hover);
+  --color-danger-tint: var(--ft-danger-tint);
+  --color-on-danger: var(--ft-on-danger);
+
+  --color-score-high: var(--ft-score-high);
+  --color-score-high-tint: var(--ft-score-high-tint);
+  --color-score-mid: var(--ft-score-mid);
+  --color-score-mid-tint: var(--ft-score-mid-tint);
+  --color-score-low: var(--ft-score-low);
+  --color-score-low-tint: var(--ft-score-low-tint);
+
+  --color-sidebar: var(--ft-sidebar);
+  --color-sidebar-ink: var(--ft-sidebar-ink);
+  --color-sidebar-hover: var(--ft-sidebar-hover);
+  --color-sidebar-active: var(--ft-sidebar-active);
+  --color-sidebar-active-ink: var(--ft-sidebar-active-ink);
+  --color-sidebar-focus: var(--ft-sidebar-focus);
+
+  --color-media: var(--ft-media);
+  --color-on-media: var(--ft-on-media);
+  --color-media-overlay: var(--ft-media-overlay);
+  --color-scrim: var(--ft-scrim);
+
+  --shadow-card: var(--ft-shadow-card);
+  --shadow-raised: var(--ft-shadow-raised);
+  --shadow-modal: var(--ft-shadow-modal);
+
+  --radius-field: 8px;
+  --radius-item: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.375rem;
+  --text-display--font-weight: 700;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.875rem;
+  --text-title--font-weight: 700;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.375rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.125rem;
+  --text-caption--font-weight: 500;
+
+  /* Opacity only: a transform here would turn the pages' fixed modals page-relative. */
+  --animate-enter: ft-enter 200ms ease-out;
+
+  @keyframes ft-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  /* One visible keyboard focus style everywhere; components may refine it, never remove it. */
+  :focus-visible {
+    outline: 2px solid var(--ft-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter {
+    animation: none;
+  }
+}
+
 .loading-eye {
   width: 6rem;
   height: 4.5rem;

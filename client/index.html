@@ -4,7 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FocusTube - מיקוד ולמידה</title>
-    <meta name="theme-color" content="#020617" />
+    <meta name="theme-color" content="#F6F8FB" />
+    <!--
+      Apply the saved theme before anything renders (no flash of the wrong theme).
+      Keep the key, the values and the canvas colors in sync with src/theme/theme.ts
+      and src/index.css. Any failure leaves the CSS default (light).
+    -->
+    <script>
+      (function () {
+        var canvas = { light: '#F6F8FB', dark: '#0B1120' };
+        var preference = 'system';
+        try {
+          var stored = localStorage.getItem('FocusTube_theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored;
+        } catch (e) {}
+        var theme = preference;
+        if (preference === 'system') {
+          try {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          } catch (e) {
+            theme = 'light';
+          }
+        }
+        var root = document.documentElement;
+        root.setAttribute('data-theme', theme);
+        root.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', canvas[theme]);
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/focustube-icon.svg" />
     <meta name="description" content="סביבת למידה חכמה למדידת ריכוז באמצעות מצלמת רשת במהלך צפייה בסרטוני יוטיוב, עצירה אוטומטית ומענה על שאלות הבנה." />
     <meta property="og:title" content="FocusTube - מיקוד ולמידה" />
