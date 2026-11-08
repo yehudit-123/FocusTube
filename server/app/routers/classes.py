@@ -153,6 +153,7 @@ async def _metrics_by_video(db, class_doc: dict) -> List[VideoMetrics]:
     """Per-video viewing data of the approved students, for every video in the class
     (deleted ones too, from their tombstone). Aggregated only: no landmarks or video."""
     class_content_ids = class_doc.get("content_ids", [])
+    removed_ids = set(class_doc.get("removed_content_ids", []))
     student_ids = [m for m in class_doc.get("member_ids", []) if m != class_doc["owner_id"]]
     if not class_content_ids:
         return []
@@ -220,6 +221,7 @@ async def _metrics_by_video(db, class_doc: dict) -> List[VideoMetrics]:
             youtube_id=video["youtube_id"],
             title=video["title"],
             deleted=video["deleted"],
+            removed=content_id in removed_ids,
             students=students,
         ))
     return result
@@ -236,6 +238,11 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
     is_owner = membership == "owner"
     can_see_content = membership in ("owner", "member")
     member_ids = class_doc.get("member_ids", [])
+    removed_ids = class_doc.get("removed_content_ids", [])
+    # Soft-removed videos stay in the class for the owner only.
+    content_ids = class_doc.get("content_ids", [])
+    if not is_owner:
+        content_ids = [c for c in content_ids if c not in removed_ids]
 
     members: List[ClassMember] = []
     metrics: Optional[List[StudentMetric]] = None
@@ -268,7 +275,8 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
         category=class_doc.get("category", "אחר"),
         role=class_doc.get("role", "student"),
         join_code=class_doc.get("join_code", ""),
-        content_ids=class_doc.get("content_ids", []) if can_see_content else [],
+        content_ids=content_ids if can_see_content else [],
+        removed_content_ids=removed_ids if is_owner else [],
         member_ids=member_ids if can_see_content else [],
         authorized_students=class_doc.get("authorized_students", []) if is_owner else [],
         created_at=class_doc["created_at"],
@@ -309,6 +317,7 @@ async def create_class(
         "role": req.role,  # "student" | "teacher"
         "join_code": generate_join_code(),
         "content_ids": [],
+        "removed_content_ids": [],  # soft-removed videos, hidden from students
         "member_ids": [user_id],  # Owner is first member
         "authorized_students": auth_emails,
         "join_requests": [],
@@ -513,9 +522,46 @@ async def add_video_to_class(
 
     await db.classes.update_one(
         {"id": class_id},
-        {"$addToSet": {"content_ids": req.content_id}}
+        {"$addToSet": {"content_ids": req.content_id}, "$pull": {"removed_content_ids": req.content_id}}
     )
     return {"message": "הסרטון נוסף לכיתה בהצלחה"}
+
+
+async def _get_owned_teacher_class_video(db, class_id: str, content_id: str, user_id: str) -> dict:
+    class_doc = await _get_owned_class(db, class_id, user_id)
+    if class_doc.get("role") != "teacher":
+        raise HTTPException(status_code=400, detail={"message": "הסרה זמנית של סרטון אפשרית רק בכיתת מורה"})
+    if content_id not in class_doc.get("content_ids", []):
+        raise HTTPException(status_code=404, detail={"message": "הסרטון אינו בכיתה"})
+    return class_doc
+
+
+@router.post("/{class_id}/videos/{content_id}/remove", response_model=ClassResponse)
+async def soft_remove_video_from_class(
+    class_id: str,
+    content_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """First step of removing a video from a teacher class: hide it from the students,
+    while the teacher keeps it (and its viewing data) and can restore it."""
+    db = get_db()
+    await _get_owned_teacher_class_video(db, class_id, content_id, current_user["id"])
+    await db.classes.update_one({"id": class_id}, {"$addToSet": {"removed_content_ids": content_id}})
+    class_doc = await db.classes.find_one({"id": class_id})
+    return await _class_response(db, class_doc, current_user, with_details=True)
+
+
+@router.post("/{class_id}/videos/{content_id}/restore", response_model=ClassResponse)
+async def restore_video_to_class(
+    class_id: str,
+    content_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    db = get_db()
+    await _get_owned_teacher_class_video(db, class_id, content_id, current_user["id"])
+    await db.classes.update_one({"id": class_id}, {"$pull": {"removed_content_ids": content_id}})
+    class_doc = await db.classes.find_one({"id": class_id})
+    return await _class_response(db, class_doc, current_user, with_details=True)
 
 
 @router.delete("/{class_id}/videos/{content_id}")
@@ -527,9 +573,10 @@ async def remove_video_from_class(
     db = get_db()
     await _get_owned_class(db, class_id, current_user["id"])
 
+    # Permanent: the video leaves the class content, and with it its viewing data.
     await db.classes.update_one(
         {"id": class_id},
-        {"$pull": {"content_ids": content_id}}
+        {"$pull": {"content_ids": content_id, "removed_content_ids": content_id}}
     )
     return {"message": "הסרטון הוסר מהכיתה"}
 

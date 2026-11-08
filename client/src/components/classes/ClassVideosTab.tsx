@@ -1,18 +1,21 @@
 /**
  * FocusTube - "Videos" tab of a class: the class videos as cards, and for the
  * owner a live search over the whole library to add more. In a teacher class the
- * owner also gets a shortcut to each video's viewing data, and deleted videos stay
- * listed (faded) until the teacher removes them from the class for good.
+ * owner also gets a shortcut to each video's viewing data. Removing a video there is
+ * two-step: "remove" hides it from the students (faded for the teacher, restorable,
+ * data kept), and only a removed or deleted video can be removed from the class for good.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ContentItem, Video } from '../../types';
 import { VideoCard } from '../VideoCard';
-import { AlertTriangle, BarChart3, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { ActionNotice, ClassNotice } from './ActionNotice';
+import { AlertTriangle, BarChart3, Loader2, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 
 export interface ClassVideoEntry {
   contentId: string; // the id stored in the class (may differ from item.id)
   item: ContentItem;
+  removed: boolean; // soft-removed by the teacher: hidden from the students
 }
 
 interface ClassVideosTabProps {
@@ -23,7 +26,10 @@ interface ClassVideosTabProps {
   isTeacherClass: boolean;
   isBusy: boolean;
   onAddVideo: (videoId: string) => void;
-  onRemoveVideo: (contentId: string) => void;
+  onRemoveVideo: (contentId: string) => void; // permanent
+  onSoftRemoveVideo: (contentId: string) => void; // teacher class: hide from students
+  onRestoreVideo: (contentId: string) => void;
+  notice: ClassNotice | null;
   onWatch: (item: ContentItem) => void;
   onVideoUpdated: (video: Video) => void;
   onOpenVideoStats?: (contentId: string) => void; // teacher class owner only
@@ -38,6 +44,9 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
   isBusy,
   onAddVideo,
   onRemoveVideo,
+  onSoftRemoveVideo,
+  onRestoreVideo,
+  notice,
   onWatch,
   onVideoUpdated,
   onOpenVideoStats,
@@ -128,8 +137,11 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
               ))}
             </ul>
           )}
+          <ActionNotice notice={notice} anchor="videos-add" />
         </div>
       )}
+
+      <ActionNotice notice={notice} anchor="videos" />
 
       {classVideos.length === 0 ? (
         <p className="text-sm text-slate-400 py-6 text-center">
@@ -138,18 +150,21 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {classVideos.map((entry) => {
-            const { contentId, item } = entry;
-            // The teacher keeps a deleted video (and its data) until removing it for good.
+            const { contentId, item, removed } = entry;
+            // The teacher keeps a deleted or soft-removed video (and its data) until
+            // removing it for good. A deleted video shows the more severe label.
             const isDeletedForTeacher = isTeacherOwner && item.video.status === 'deleted';
+            const isRemovedForTeacher = isTeacherOwner && removed;
+            const fadedLabel = isDeletedForTeacher ? 'סרטון שנמחק' : isRemovedForTeacher ? 'הוסר מהכיתה' : null;
             return (
-              <div key={contentId} className="relative">
-                <div className={isDeletedForTeacher ? 'opacity-60' : undefined}>
+              <div key={contentId} className="relative space-y-2">
+                <div className={fadedLabel ? 'opacity-60' : undefined}>
                   <VideoCard
                     contentItem={{ ...item, id: `lib-${item.video.id}` }}
                     onWatch={onWatch}
                     onVideoUpdated={onVideoUpdated}
                     disableCardClick={isTeacherClass}
-                    extraActions={(onOpenVideoStats || isDeletedForTeacher) && (
+                    extraActions={(onOpenVideoStats || fadedLabel) && (
                       <>
                         {onOpenVideoStats && (
                           <button
@@ -161,7 +176,18 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                             <span>נתוני צפייה</span>
                           </button>
                         )}
-                        {isDeletedForTeacher && (
+                        {isRemovedForTeacher && (
+                          <button
+                            type="button"
+                            onClick={() => onRestoreVideo(contentId)}
+                            disabled={isBusy}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 disabled:opacity-50"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>שחזר לכיתה</span>
+                          </button>
+                        )}
+                        {fadedLabel && (
                           <button
                             type="button"
                             onClick={() => setConfirmPurge(entry)}
@@ -176,22 +202,24 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                     )}
                   />
                 </div>
-                {isDeletedForTeacher ? (
+                {fadedLabel ? (
                   <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-slate-200 border border-slate-600">
-                    סרטון שנמחק
+                    {fadedLabel}
                   </span>
                 ) : canManage && (
+                  // Teacher class: first step, hide from the students. Student group: remove.
                   <button
                     type="button"
-                    onClick={() => onRemoveVideo(contentId)}
+                    onClick={() => (isTeacherOwner ? onSoftRemoveVideo(contentId) : onRemoveVideo(contentId))}
                     disabled={isBusy}
                     className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
-                    title="הסר סרטון מהכיתה"
+                    title={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'}
                     aria-label={`הסר את ${item.video.title} מהכיתה`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
+                <ActionNotice notice={notice} anchor={`video:${contentId}`} />
               </div>
             );
           })}
@@ -210,6 +238,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
             <p className="text-sm text-slate-300 leading-relaxed">
               הסרטון <strong className="text-white">{confirmPurge.item.video.title}</strong> יוסר מהכיתה לצמיתות, ונתוני הצפייה של התלמידים בו לא יוצגו לך יותר.
             </p>
+            <p className="text-sm font-semibold text-rose-300">לא ניתן לבטל פעולה זו.</p>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"

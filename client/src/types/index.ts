@@ -116,7 +116,8 @@ export interface VideoMetrics {
   video_id: string;
   youtube_id: string;
   title: string;
-  deleted: boolean;
+  deleted: boolean; // the video itself was deleted (tombstone)
+  removed: boolean; // soft-removed from the class (hidden from students)
   students: VideoStudentMetric[]; // only students who watched the video
 }
 
@@ -146,7 +147,8 @@ export interface Classroom {
   category: string;
   role: 'student' | 'teacher';
   join_code: string;
-  content_ids: string[];
+  content_ids: string[]; // for non-owners, without the soft-removed ones
+  removed_content_ids: string[]; // owner only: soft-removed, hidden from students
   member_ids: string[];
   authorized_students: string[]; // owner only
   created_at: string;

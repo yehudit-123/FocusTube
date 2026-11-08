@@ -79,9 +79,10 @@ const EmptyState: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-sm text-slate-400 py-6 text-center">{children}</p>
 );
 
-const DeletedLabel: React.FC = () => (
+// A video that was both deleted and removed from the class shows the more severe label.
+const VideoStatusLabel: React.FC<{ video: VideoMetrics }> = ({ video }) => (
   <span className="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-600">
-    סרטון שנמחק
+    {video.deleted ? 'סרטון שנמחק' : 'הוסר מהכיתה'}
   </span>
 );
 
@@ -380,11 +381,11 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
               const metric = metricFor(video, student.user_id);
               const chartKey = `${video.content_id}:${student.user_id}`;
               return (
-                <li key={video.content_id} className={`p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 ${video.deleted ? 'opacity-75' : ''}`}>
+                <li key={video.content_id} className={`p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 ${video.deleted || video.removed ? 'opacity-75' : ''}`}>
                   <div className="flex items-center gap-3">
                     <Thumbnail youtubeId={video.youtube_id} className="w-24 shrink-0" />
                     <h4 className="flex-1 min-w-0 text-sm font-bold text-white line-clamp-2" title={video.title}>{video.title}</h4>
-                    {video.deleted && <DeletedLabel />}
+                    {(video.deleted || video.removed) && <VideoStatusLabel video={video} />}
                   </div>
                   {metric ? (
                     <MetricDetails metric={metric} chartOpen={openCharts.has(chartKey)} onToggleChart={() => toggleChart(chartKey)} />
@@ -442,11 +443,11 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
                     type="button"
                     onClick={() => onViewChange({ mode: 'video', selectedId: video.content_id })}
                     aria-label={`נתוני הצפייה בסרטון ${video.title}`}
-                    className={`flex flex-col gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800 text-right transition-all cursor-pointer hover:border-indigo-500/60 hover:bg-slate-900 ${video.deleted ? 'opacity-60' : ''}`}
+                    className={`flex flex-col gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800 text-right transition-all cursor-pointer hover:border-indigo-500/60 hover:bg-slate-900 ${video.deleted || video.removed ? 'opacity-60' : ''}`}
                   >
                     <div className="relative w-full">
                       <Thumbnail youtubeId={video.youtube_id} className="w-full" />
-                      {video.deleted && <span className="absolute top-2 left-2"><DeletedLabel /></span>}
+                      {(video.deleted || video.removed) && <span className="absolute top-2 left-2"><VideoStatusLabel video={video} /></span>}
                     </div>
                     <span className="text-sm font-bold text-white line-clamp-2" title={video.title}>{video.title}</span>
                     <span className="flex items-center justify-between w-full pt-2 border-t border-slate-800/60 text-xs text-slate-400">
@@ -474,11 +475,11 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Thumbnail youtubeId={video.youtube_id} className={`w-28 shrink-0 ${video.deleted ? 'opacity-60' : ''}`} />
+            <Thumbnail youtubeId={video.youtube_id} className={`w-28 shrink-0 ${video.deleted || video.removed ? 'opacity-60' : ''}`} />
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-white line-clamp-2" title={video.title}>{video.title}</h3>
-                {video.deleted && <DeletedLabel />}
+                {(video.deleted || video.removed) && <VideoStatusLabel video={video} />}
               </div>
               <p className="text-xs text-slate-400">
                 {video.students.length} / {students.length} תלמידים צפו

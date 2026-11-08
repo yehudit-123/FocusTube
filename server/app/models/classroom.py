@@ -57,7 +57,8 @@ class VideoMetrics(BaseModel):
     video_id: str
     youtube_id: str
     title: str
-    deleted: bool = False
+    deleted: bool = False  # the video itself was deleted (tombstone)
+    removed: bool = False  # soft-removed from the class by the teacher (hidden from students)
     students: List[VideoStudentMetric] = []  # only students who watched the video
 
 
@@ -85,7 +86,8 @@ class ClassResponse(BaseModel):
     category: str
     role: str  # "student" | "teacher"
     join_code: str
-    content_ids: List[str] = []
+    content_ids: List[str] = []  # for non-owners, without the soft-removed ones
+    removed_content_ids: List[str] = []  # owner only: soft-removed, hidden from students
     member_ids: List[str] = []
     authorized_students: List[str] = []  # owner only
     created_at: datetime

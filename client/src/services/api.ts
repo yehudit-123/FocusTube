@@ -238,8 +238,16 @@ export const api = {
   addVideoToClass: (classId: string, content_id: string) =>
     request<{ message: string }>(`/api/classes/${classId}/videos`, { method: 'POST', body: JSON.stringify({ content_id }) }),
 
+  // Permanent: the video and its viewing data leave the class.
   removeVideoFromClass: (classId: string, content_id: string) =>
     request<{ message: string }>(`/api/classes/${classId}/videos/${content_id}`, { method: 'DELETE' }),
+
+  // Teacher class: hide a video from the students (restorable), or show it again.
+  softRemoveVideoFromClass: (classId: string, content_id: string) =>
+    request<Classroom>(`/api/classes/${classId}/videos/${content_id}/remove`, { method: 'POST' }),
+
+  restoreVideoToClass: (classId: string, content_id: string) =>
+    request<Classroom>(`/api/classes/${classId}/videos/${content_id}/restore`, { method: 'POST' }),
 
   deleteClass: (classId: string) =>
     request<{ message: string }>(`/api/classes/${classId}`, { method: 'DELETE' }),

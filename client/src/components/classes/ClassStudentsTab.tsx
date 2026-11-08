@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Classroom, ClassMember } from '../../types';
 import { Avatar, StudentCard } from './StudentCard';
+import { ActionNotice, ClassNotice } from './ActionNotice';
 import { Check, Clock, Crown, Mail, Plus, UserMinus, UserPlus, Users, X } from 'lucide-react';
 
 interface ClassStudentsTabProps {
@@ -18,6 +19,7 @@ interface ClassStudentsTabProps {
   onAddStudents: (emails: string[]) => Promise<boolean>;
   onCancelInvite: (email: string) => void;
   onOpenStudent?: (userId: string) => void; // teacher class owner: open the student's viewing data
+  notice: ClassNotice | null;
 }
 
 const formatDate = (iso: string) =>
@@ -41,6 +43,7 @@ export const ClassStudentsTab: React.FC<ClassStudentsTabProps> = ({
   onAddStudents,
   onCancelInvite,
   onOpenStudent,
+  notice,
 }) => {
   const [emailsInput, setEmailsInput] = useState('');
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -163,12 +166,14 @@ export const ClassStudentsTab: React.FC<ClassStudentsTabProps> = ({
           <p className="text-xs text-slate-400">
             תלמידים שהוספתם כאן מצטרפים מיד עם קוד הכיתה <strong className="font-mono text-indigo-300">{classroom.join_code}</strong>. תלמידים אחרים שיזינו את הקוד ישלחו בקשת הצטרפות לאישורכם.
           </p>
+          <ActionNotice notice={notice} anchor="students-add" />
         </section>
       )}
 
       {/* Members */}
       <section className="space-y-3">
         <SectionTitle icon={<Users className="w-5 h-5 text-indigo-400" />} title="משתתפי הכיתה" count={classroom.member_count} />
+        <ActionNotice notice={notice} anchor="students-members" />
         {studentsCount === 0 && (
           <p className="text-sm text-slate-400">עדיין אין תלמידים בכיתה. שתפו את קוד הכיתה כדי שתלמידים יוכלו להצטרף.</p>
         )}
