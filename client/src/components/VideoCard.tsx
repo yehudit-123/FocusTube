@@ -14,6 +14,8 @@ interface VideoCardProps {
   onVideoUpdated?: (updatedVideo: Video) => void;
   onVideoDeleted?: (videoId: string) => void;
   showDelete?: boolean;
+  extraActions?: React.ReactNode; // more buttons in the footer, after "watch"
+  disableCardClick?: boolean; // only the footer buttons act; thumbnail and title do nothing
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -23,6 +25,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onVideoDeleted,
   onVideoUpdated,
   showDelete = false,
+  extraActions,
+  disableCardClick = false,
 }) => {
   const { video } = contentItem;
   const [isRetrying, setIsRetrying] = useState(false);
@@ -151,10 +155,12 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     }
   };
 
+  const handleCardWatch = disableCardClick ? undefined : () => onWatch(contentItem);
+
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700/80 transition-all flex flex-col group shadow-lg">
       {/* Thumbnail area */}
-      <div className="relative aspect-video bg-slate-950 overflow-hidden cursor-pointer" onClick={() => onWatch(contentItem)}>
+      <div className={`relative aspect-video bg-slate-950 overflow-hidden ${disableCardClick ? '' : 'cursor-pointer'}`} onClick={handleCardWatch}>
         <img
           src={`https://img.youtube.com/vi/${video.youtube_id}/hqdefault.jpg`}
           alt={video.title}
@@ -165,7 +171,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/30" />
 
         {/* Play overlay button */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className={`absolute inset-0 flex items-center justify-center opacity-0 transition-opacity ${disableCardClick ? '' : 'group-hover:opacity-100'}`}>
           <div className="w-14 h-14 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-xl shadow-indigo-600/40 backdrop-blur-sm transform scale-90 group-hover:scale-100 transition-transform">
             <Play className="w-6 h-6 fill-current mr-0.5" />
           </div>
@@ -227,8 +233,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
           {/* Title */}
           <h3
-            className="text-base font-bold text-white line-clamp-2 hover:text-indigo-300 transition-colors cursor-pointer mb-2"
-            onClick={() => onWatch(contentItem)}
+            className={`text-base font-bold text-white line-clamp-2 mb-2 ${disableCardClick ? '' : 'hover:text-indigo-300 transition-colors cursor-pointer'}`}
+            onClick={handleCardWatch}
             title={video.title}
           >
             {video.title}
@@ -260,7 +266,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Card Footer Actions */}
         <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
             disabled={isUnavailable}
               onClick={() =>{
@@ -271,6 +277,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>צפה ולמד</span>
             </button>
+
+            {extraActions}
 
             {video.status === 'questions_failed' && (
               <button

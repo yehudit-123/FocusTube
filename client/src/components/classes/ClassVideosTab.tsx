@@ -1,12 +1,14 @@
 /**
  * FocusTube - "Videos" tab of a class: the class videos as cards, and for the
- * owner a live search over the whole library to add more.
+ * owner a live search over the whole library to add more. In a teacher class the
+ * owner also gets a shortcut to each video's viewing data, and deleted videos stay
+ * listed (faded) until the teacher removes them from the class for good.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ContentItem, Video } from '../../types';
 import { VideoCard } from '../VideoCard';
-import { Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, BarChart3, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 
 export interface ClassVideoEntry {
   contentId: string; // the id stored in the class (may differ from item.id)
@@ -18,11 +20,13 @@ interface ClassVideosTabProps {
   libraryVideos: ContentItem[];
   libraryLoaded: boolean;
   canManage: boolean;
+  isTeacherClass: boolean;
   isBusy: boolean;
   onAddVideo: (videoId: string) => void;
   onRemoveVideo: (contentId: string) => void;
   onWatch: (item: ContentItem) => void;
   onVideoUpdated: (video: Video) => void;
+  onOpenVideoStats?: (contentId: string) => void; // teacher class owner only
 }
 
 export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
@@ -30,13 +34,17 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
   libraryVideos,
   libraryLoaded,
   canManage,
+  isTeacherClass,
   isBusy,
   onAddVideo,
   onRemoveVideo,
   onWatch,
   onVideoUpdated,
+  onOpenVideoStats,
 }) => {
   const [search, setSearch] = useState('');
+  const [confirmPurge, setConfirmPurge] = useState<ClassVideoEntry | null>(null);
+  const isTeacherOwner = canManage && isTeacherClass;
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
@@ -129,27 +137,97 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {classVideos.map(({ contentId, item }) => (
-            <div key={contentId} className="relative">
-              <VideoCard
-                contentItem={{ ...item, id: `lib-${item.video.id}` }}
-                onWatch={onWatch}
-                onVideoUpdated={onVideoUpdated}
-              />
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => onRemoveVideo(contentId)}
-                  disabled={isBusy}
-                  className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
-                  title="הסר סרטון מהכיתה"
-                  aria-label={`הסר את ${item.video.title} מהכיתה`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
+          {classVideos.map((entry) => {
+            const { contentId, item } = entry;
+            // The teacher keeps a deleted video (and its data) until removing it for good.
+            const isDeletedForTeacher = isTeacherOwner && item.video.status === 'deleted';
+            return (
+              <div key={contentId} className="relative">
+                <div className={isDeletedForTeacher ? 'opacity-60' : undefined}>
+                  <VideoCard
+                    contentItem={{ ...item, id: `lib-${item.video.id}` }}
+                    onWatch={onWatch}
+                    onVideoUpdated={onVideoUpdated}
+                    disableCardClick={isTeacherClass}
+                    extraActions={(onOpenVideoStats || isDeletedForTeacher) && (
+                      <>
+                        {onOpenVideoStats && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenVideoStats(contentId)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium"
+                          >
+                            <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>נתוני צפייה</span>
+                          </button>
+                        )}
+                        {isDeletedForTeacher && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmPurge(entry)}
+                            disabled={isBusy}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>מחק לצמיתות מהכיתה</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  />
+                </div>
+                {isDeletedForTeacher ? (
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-slate-200 border border-slate-600">
+                    סרטון שנמחק
+                  </span>
+                ) : canManage && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveVideo(contentId)}
+                    disabled={isBusy}
+                    className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
+                    title="הסר סרטון מהכיתה"
+                    aria-label={`הסר את ${item.video.title} מהכיתה`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {confirmPurge && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="purge-title" className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <h2 id="purge-title" className="text-lg font-bold text-white">מחיקה לצמיתות מהכיתה</h2>
             </div>
-          ))}
+            <p className="text-sm text-slate-300 leading-relaxed">
+              הסרטון <strong className="text-white">{confirmPurge.item.video.title}</strong> יוסר מהכיתה לצמיתות, ונתוני הצפייה של התלמידים בו לא יוצגו לך יותר.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmPurge(null)}
+                className="px-4 py-2.5 rounded-xl text-slate-300 hover:text-white"
+              >
+                ביטול
+              </button>
+              <button
+                type="button"
+                onClick={() => { onRemoveVideo(confirmPurge.contentId); setConfirmPurge(null); }}
+                disabled={isBusy}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm disabled:opacity-50"
+              >
+                מחק לצמיתות
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

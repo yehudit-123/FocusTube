@@ -7,7 +7,7 @@ import { ClassHeader } from '../components/classes/ClassHeader';
 import { ClassTabs, ClassTab } from '../components/classes/ClassTabs';
 import { ClassVideosTab, ClassVideoEntry } from '../components/classes/ClassVideosTab';
 import { ClassStudentsTab } from '../components/classes/ClassStudentsTab';
-import { ClassStatsTab } from '../components/classes/ClassStatsTab';
+import { ClassStatsTab, AnalyticsView, ANALYTICS_OVERVIEW } from '../components/classes/ClassStatsTab';
 import { ClassJoinPrompt } from '../components/classes/ClassJoinPrompt';
 import {
   Users,
@@ -34,6 +34,9 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [selectedClass, setSelectedClass] = useState<Classroom | null>(null);
   const [activeTab, setActiveTab] = useState<ClassTabId>('videos');
+  // The open sub-view of the viewing data tab. Kept apart from the class data, so the
+  // auto-refresh (which replaces selectedClass) never resets it.
+  const [analyticsView, setAnalyticsView] = useState<AnalyticsView>(ANALYTICS_OVERVIEW);
   const [availableVideos, setAvailableVideos] = useState<ContentItem[]>([]);
   const [classActionMessage, setClassActionMessage] = useState<string | null>(null);
   const [classActionError, setClassActionError] = useState<string | null>(null);
@@ -80,6 +83,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   // Another class starts on the videos tab with no leftover messages.
   useEffect(() => {
     setActiveTab('videos');
+    setAnalyticsView(ANALYTICS_OVERVIEW);
     setClassActionMessage(null);
     setClassActionError(null);
   }, [selectedClass?.id]);
@@ -385,6 +389,14 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
 
   const isOwner = selectedClass?.membership === 'owner';
   const isMember = isOwner || selectedClass?.membership === 'member';
+  const isTeacherClass = selectedClass?.role === 'teacher';
+  const isTeacherOwner = isOwner && isTeacherClass;
+
+  // Shortcuts from the videos/students tabs straight into a viewing data detail.
+  const openAnalytics = (view: AnalyticsView) => {
+    setAnalyticsView(view);
+    setActiveTab('stats');
+  };
 
   const tabs: ClassTab<ClassTabId>[] = [
     { id: 'videos', label: 'סרטונים', icon: VideoIcon },
@@ -394,7 +406,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       icon: Users,
       badge: isOwner ? selectedClass?.join_requests.length : undefined,
     },
-    ...(isOwner && selectedClass?.role === 'teacher'
+    ...(isTeacherOwner
       ? [{ id: 'stats' as const, label: 'נתוני צפייה', icon: BarChart3 }]
       : []),
   ];
@@ -559,11 +571,15 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                           libraryVideos={availableVideos}
                           libraryLoaded={availableLoaded}
                           canManage={isOwner}
+                          isTeacherClass={isTeacherClass}
                           isBusy={isUpdatingClass}
                           onAddVideo={handleAddVideo}
                           onRemoveVideo={handleRemoveVideo}
                           onWatch={watchClassVideo}
                           onVideoUpdated={handleClassVideoUpdated}
+                          onOpenVideoStats={isTeacherOwner
+                            ? (contentId) => openAnalytics({ mode: 'video', selectedId: contentId })
+                            : undefined}
                         />
                       )}
                       {currentTab === 'students' && (
@@ -577,9 +593,19 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                           onRemoveMember={handleRemoveMember}
                           onAddStudents={handleAddStudents}
                           onCancelInvite={handleCancelInvite}
+                          onOpenStudent={isTeacherOwner
+                            ? (userId) => openAnalytics({ mode: 'student', selectedId: userId })
+                            : undefined}
                         />
                       )}
-                      {currentTab === 'stats' && <ClassStatsTab metrics={selectedClass.metrics ?? []} />}
+                      {currentTab === 'stats' && (
+                        <ClassStatsTab
+                          key={selectedClass.id}
+                          classroom={selectedClass}
+                          view={analyticsView}
+                          onViewChange={setAnalyticsView}
+                        />
+                      )}
 
                       {classActionError && <p role="alert" className="text-sm text-rose-300">{classActionError}</p>}
                       {classActionMessage && <p role="status" className="text-sm text-emerald-300">{classActionMessage}</p>}
