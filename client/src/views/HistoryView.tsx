@@ -3,6 +3,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Session } from '../types';
 import { api } from '../services/api';
 import { SessionChart } from '../components/SessionChart';
@@ -21,6 +22,8 @@ import {
 } from 'lucide-react';
 
 export const HistoryView: React.FC = () => {
+  const { sessionId: requestedSessionId } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,15 +40,25 @@ export const HistoryView: React.FC = () => {
     try {
       const data = await api.getSessions();
       setSessions(data);
-      if (data.length > 0) {
-        loadSessionDetails(data[0].id);
-      }
     } catch (err: any) {
       setError(err?.message || 'אירעה שגיאה בטעינת היסטוריית הסשנים');
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (!requestedSessionId) {
+      if (sessions[0]) {
+        navigate(`/history/${encodeURIComponent(sessions[0].id)}`, { replace: true });
+      }
+      return;
+    }
+
+    loadSessionDetails(requestedSessionId);
+  }, [isLoading, navigate, requestedSessionId, sessions]);
 
   const loadSessionDetails = async (sessionId: string) => {
     setIsLoadingDetails(true);
@@ -121,7 +134,7 @@ export const HistoryView: React.FC = () => {
                 return (
                   <div
                     key={s.id}
-                    onClick={() => loadSessionDetails(s.id)}
+                    onClick={() => navigate(`/history/${encodeURIComponent(s.id)}`)}
                     className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                       isSelected
                         ? 'bg-indigo-600/15 border-indigo-500/60 shadow-lg shadow-indigo-600/10'

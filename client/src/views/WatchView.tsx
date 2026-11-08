@@ -34,7 +34,7 @@ declare global {
 
 interface WatchViewProps {
   contentItem: ContentItem;
-  onSessionEnded: () => void;
+  onSessionEnded: (sessionId?: string) => void;
 }
 
 export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnded }) => {
@@ -66,6 +66,8 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const trackerRef = useRef<AttentionTracker | null>(null);
   const ytPlayerRef = useRef<any>(null);
+  const handleEndSessionRef = useRef<() => void>(() => {});
+  const isEndingSessionRef = useRef(false);
   const lastPauseTimeRef = useRef<number>(0); // Cooldown of ~60s
   const lowScoreConsecutiveRef = useRef<number>(0); // Need 2 consecutive evaluations < 0.6
   const attentionReadingHandlerRef = useRef<(reading: AttentionReading) => void>(() => {});
@@ -105,6 +107,11 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
             onReady: () => {
               console.log('[FocusTube] YouTube Player ready');
             },
+            onStateChange: (event: any) => {
+              if (event.data === window.YT?.PlayerState?.ENDED) {
+                handleEndSessionRef.current();
+              }
+            },
           },
         });
       } catch (e) {
@@ -133,6 +140,7 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
       const newSession = await api.createSession(contentItem.id);
       setSession(newSession);
       setIsSessionActive(true);
+      isEndingSessionRef.current = false;
       setQuestionNumber(0);
 
       // Play video
@@ -372,6 +380,9 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
 
   // 9. End Session
   const handleEndSession = async () => {
+    if (!isSessionActive || isEndingSessionRef.current) return;
+    isEndingSessionRef.current = true;
+
     if (trackerRef.current) {
       trackerRef.current.stop();
     }
@@ -388,7 +399,10 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
     }
 
     setIsSessionActive(false);
-    onSessionEnded();
+    onSessionEnded(session?.id);
+  };
+  handleEndSessionRef.current = () => {
+    void handleEndSession();
   };
 
   return (
@@ -397,7 +411,7 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <button
-            onClick={onSessionEnded}
+            onClick={() => onSessionEnded()}
             className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white mb-1.5 transition-colors"
           >
             <ArrowRight className="w-3.5 h-3.5" />

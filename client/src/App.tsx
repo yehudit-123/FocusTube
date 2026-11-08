@@ -174,7 +174,14 @@ function WatchRoute() {
     );
   }
 
-  return <WatchView contentItem={contentItem} onSessionEnded={() => navigate('/library')} />;
+  return (
+    <WatchView
+      contentItem={contentItem}
+      onSessionEnded={(sessionId) => {
+        navigate(sessionId ? `/history/${encodeURIComponent(sessionId)}` : '/library');
+      }}
+    />
+  );
 }
 
 export default function App() {
@@ -283,6 +290,7 @@ export default function App() {
             <Route path=":classId" element={<ClassesPage currentUser={currentUser!} onWatchVideo={handleStartWatch} />} />
           </Route>
           <Route path="history" element={<HistoryView />} />
+          <Route path="history/:sessionId" element={<HistoryView />} />
           <Route path="watch/:contentId" element={<WatchRoute />} />
         </Route>
       </Route>
