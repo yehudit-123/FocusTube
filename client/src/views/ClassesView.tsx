@@ -7,8 +7,9 @@ import { ClassHeader } from '../components/classes/ClassHeader';
 import { ClassTabs, ClassTab } from '../components/classes/ClassTabs';
 import { ClassVideosTab, ClassVideoEntry } from '../components/classes/ClassVideosTab';
 import { ClassStudentsTab } from '../components/classes/ClassStudentsTab';
-import { ClassStatsTab } from '../components/classes/ClassStatsTab';
+import { ClassStatsTab, AnalyticsView, ANALYTICS_OVERVIEW } from '../components/classes/ClassStatsTab';
 import { ClassJoinPrompt } from '../components/classes/ClassJoinPrompt';
+import { ActionNotice, ClassNotice, NOTICE_DURATION_MS } from '../components/classes/ActionNotice';
 import {
   Users,
   Plus,
@@ -34,9 +35,12 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   const [classes, setClasses] = useState<Classroom[]>([]);
   const [selectedClass, setSelectedClass] = useState<Classroom | null>(null);
   const [activeTab, setActiveTab] = useState<ClassTabId>('videos');
+  // The open sub-view of the viewing data tab. Kept apart from the class data, so the
+  // auto-refresh (which replaces selectedClass) never resets it.
+  const [analyticsView, setAnalyticsView] = useState<AnalyticsView>(ANALYTICS_OVERVIEW);
   const [availableVideos, setAvailableVideos] = useState<ContentItem[]>([]);
-  const [classActionMessage, setClassActionMessage] = useState<string | null>(null);
-  const [classActionError, setClassActionError] = useState<string | null>(null);
+  // Result of the last class action, shown next to the control that caused it.
+  const [notice, setNotice] = useState<ClassNotice | null>(null);
   const [isUpdatingClass, setIsUpdatingClass] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,9 +84,25 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   // Another class starts on the videos tab with no leftover messages.
   useEffect(() => {
     setActiveTab('videos');
-    setClassActionMessage(null);
-    setClassActionError(null);
+    setAnalyticsView(ANALYTICS_OVERVIEW);
+    setNotice(null);
   }, [selectedClass?.id]);
+
+  // A message belongs to the tab it was shown in, and fades out by itself.
+  useEffect(() => {
+    setNotice(null);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timeoutId = window.setTimeout(() => setNotice(null), NOTICE_DURATION_MS[notice.kind]);
+    return () => window.clearTimeout(timeoutId);
+  }, [notice]);
+
+  // The join modal starts without the error of a previous attempt.
+  useEffect(() => {
+    if (isJoinModalOpen) setJoinError(null);
+  }, [isJoinModalOpen]);
 
   useEffect(() => {
     if (!selectedClass) {
@@ -101,7 +121,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
         }
       })
       .catch((err: any) => {
-        if (active) setClassActionError(err?.message || 'לא ניתן לטעון סרטונים לכיתה');
+        if (active) setNotice({ kind: 'error', text: err?.message || 'לא ניתן לטעון סרטונים לכיתה', anchor: 'videos' });
       });
     return () => {
       active = false;
@@ -161,13 +181,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   };
 
   const loadClassDetails = async (classId: string) => {
-    setClassActionError(null);
+    setNotice(null);
     try {
       const details = await api.getClass(classId);
       setSelectedClass(details);
     } catch (err: any) {
       console.error('Error fetching class details:', err);
-      setClassActionError(err?.message || 'לא ניתן לטעון את פרטי הכיתה');
+      setNotice({ kind: 'error', text: err?.message || 'לא ניתן לטעון את פרטי הכיתה', anchor: 'class' });
     }
   };
 
@@ -211,22 +231,23 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   };
 
   // Runs an owner action on the selected class, then shows the class as the server returns it.
+  // `anchor` places the result message next to the control that ran the action.
   const runClassAction = async (
     action: (classroom: Classroom) => Promise<Classroom>,
     successMessage: string,
-    fallbackError: string
+    fallbackError: string,
+    anchor: string
   ): Promise<boolean> => {
     if (!selectedClass) return false;
     actionVersionRef.current++;
     setIsUpdatingClass(true);
-    setClassActionError(null);
-    setClassActionMessage(null);
+    setNotice(null);
     try {
       applyClassUpdate(await action(selectedClass));
-      setClassActionMessage(successMessage);
+      setNotice({ kind: 'success', text: successMessage, anchor });
       return true;
     } catch (err: any) {
-      setClassActionError(err?.message || fallbackError);
+      setNotice({ kind: 'error', text: err?.message || fallbackError, anchor });
       return false;
     } finally {
       setIsUpdatingClass(false);
@@ -299,14 +320,14 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
     if (!selectedClass) return;
     actionVersionRef.current++;
     setIsJoining(true);
-    setClassActionError(null);
+    setNotice(null);
     try {
       applyClassUpdate(await api.joinClass({
         join_code: selectedClass.join_code,
         confirmed_privacy: privacyConfirmed,
       }));
     } catch (err: any) {
-      setClassActionError(err?.message || 'שגיאה בהצטרפות לכיתה');
+      setNotice({ kind: 'error', text: err?.message || 'שגיאה בהצטרפות לכיתה', anchor: 'join' });
     } finally {
       setIsJoining(false);
     }
@@ -316,24 +337,26 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
     runClassAction(
       (cls) => api.updateClass(cls.id, { authorized_students: [...new Set([...cls.authorized_students, ...emails])] }),
       'התלמידים נוספו. יש לשלוח להם את קוד הכיתה כדי שיוכלו להצטרף.',
-      'לא ניתן להוסיף תלמידים לכיתה'
+      'לא ניתן להוסיף תלמידים לכיתה',
+      'students-add'
     );
 
   const handleCancelInvite = (email: string) =>
     runClassAction(
       (cls) => api.updateClass(cls.id, { authorized_students: cls.authorized_students.filter((e) => e !== email) }),
       'ההזמנה בוטלה.',
-      'לא ניתן לבטל את ההזמנה'
+      'לא ניתן לבטל את ההזמנה',
+      'students-add'
     );
 
   const handleApproveRequest = (userId: string) =>
-    runClassAction((cls) => api.approveJoinRequest(cls.id, userId), 'התלמיד/ה צורף/ה לכיתה.', 'לא ניתן לאשר את הבקשה');
+    runClassAction((cls) => api.approveJoinRequest(cls.id, userId), 'התלמיד/ה צורף/ה לכיתה.', 'לא ניתן לאשר את הבקשה', 'students-members');
 
   const handleDeclineRequest = (userId: string) =>
-    runClassAction((cls) => api.declineJoinRequest(cls.id, userId), 'הבקשה נדחתה.', 'לא ניתן לדחות את הבקשה');
+    runClassAction((cls) => api.declineJoinRequest(cls.id, userId), 'הבקשה נדחתה.', 'לא ניתן לדחות את הבקשה', 'students-members');
 
   const handleRemoveMember = (userId: string) =>
-    runClassAction((cls) => api.removeClassMember(cls.id, userId), 'התלמיד/ה הוסר/ה מהכיתה.', 'לא ניתן להסיר את התלמיד/ה');
+    runClassAction((cls) => api.removeClassMember(cls.id, userId), 'התלמיד/ה הוסר/ה מהכיתה.', 'לא ניתן להסיר את התלמיד/ה', 'students-members');
 
   const handleAddVideo = (videoId: string) =>
     runClassAction(
@@ -342,17 +365,38 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
         return api.getClass(cls.id);
       },
       'הסרטון נוסף לכיתה בהצלחה.',
-      'לא ניתן להוסיף את הסרטון לכיתה'
+      'לא ניתן להוסיף את הסרטון לכיתה',
+      'videos-add'
     );
 
+  // Permanent: the video and its viewing data leave the class (in a student group, the
+  // only kind of removal).
   const handleRemoveVideo = (contentId: string) =>
     runClassAction(
       async (cls) => {
         await api.removeVideoFromClass(cls.id, contentId);
         return api.getClass(cls.id);
       },
-      'הסרטון הוסר מהכיתה.',
-      'לא ניתן להסיר את הסרטון מהכיתה'
+      'הסרטון נמחק מהכיתה לצמיתות.',
+      'לא ניתן למחוק את הסרטון מהכיתה',
+      'videos'
+    );
+
+  // Teacher class: hide a video from the students; it stays (faded) for the teacher.
+  const handleSoftRemoveVideo = (contentId: string) =>
+    runClassAction(
+      (cls) => api.softRemoveVideoFromClass(cls.id, contentId),
+      'הסרטון הוסר מהכיתה. התלמידים כבר לא רואים אותו, ונתוני הצפייה נשמרו.',
+      'לא ניתן להסיר את הסרטון מהכיתה',
+      `video:${contentId}`
+    );
+
+  const handleRestoreVideo = (contentId: string) =>
+    runClassAction(
+      (cls) => api.restoreVideoToClass(cls.id, contentId),
+      'הסרטון שוחזר לכיתה וזמין שוב לתלמידים.',
+      'לא ניתן לשחזר את הסרטון לכיתה',
+      `video:${contentId}`
     );
 
   // VideoCard reports status changes (processing finished, or a deleted video was
@@ -379,12 +423,20 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
           availableVideos.find((candidate) =>
             candidate.id === contentId || `lib-${candidate.video.id}` === contentId
           ) ?? unavailableItems[contentId];
-        return item ? [{ contentId, item }] : [];
+        return item ? [{ contentId, item, removed: selectedClass.removed_content_ids?.includes(contentId) ?? false }] : [];
       })
     : [];
 
   const isOwner = selectedClass?.membership === 'owner';
   const isMember = isOwner || selectedClass?.membership === 'member';
+  const isTeacherClass = selectedClass?.role === 'teacher';
+  const isTeacherOwner = isOwner && isTeacherClass;
+
+  // Shortcuts from the videos/students tabs straight into a viewing data detail.
+  const openAnalytics = (view: AnalyticsView) => {
+    setAnalyticsView(view);
+    setActiveTab('stats');
+  };
 
   const tabs: ClassTab<ClassTabId>[] = [
     { id: 'videos', label: 'סרטונים', icon: VideoIcon },
@@ -394,7 +446,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       icon: Users,
       badge: isOwner ? selectedClass?.join_requests.length : undefined,
     },
-    ...(isOwner && selectedClass?.role === 'teacher'
+    ...(isTeacherOwner
       ? [{ id: 'stats' as const, label: 'נתוני צפייה', icon: BarChart3 }]
       : []),
   ];
@@ -538,13 +590,14 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
             {selectedClass && (
               <div className="space-y-6">
                 <ClassHeader classroom={selectedClass} />
+                <ActionNotice notice={notice} anchor="class" />
 
                 {!isMember ? (
                   <ClassJoinPrompt
                     key={selectedClass.id}
                     classroom={selectedClass}
                     isJoining={isJoining}
-                    error={classActionError}
+                    error={notice?.anchor === 'join' ? notice.text : null}
                     onJoin={handleJoinSelectedClass}
                   />
                 ) : (
@@ -559,11 +612,18 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                           libraryVideos={availableVideos}
                           libraryLoaded={availableLoaded}
                           canManage={isOwner}
+                          isTeacherClass={isTeacherClass}
                           isBusy={isUpdatingClass}
                           onAddVideo={handleAddVideo}
                           onRemoveVideo={handleRemoveVideo}
+                          onSoftRemoveVideo={handleSoftRemoveVideo}
+                          onRestoreVideo={handleRestoreVideo}
+                          notice={notice}
                           onWatch={watchClassVideo}
                           onVideoUpdated={handleClassVideoUpdated}
+                          onOpenVideoStats={isTeacherOwner
+                            ? (contentId) => openAnalytics({ mode: 'video', selectedId: contentId })
+                            : undefined}
                         />
                       )}
                       {currentTab === 'students' && (
@@ -577,12 +637,21 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                           onRemoveMember={handleRemoveMember}
                           onAddStudents={handleAddStudents}
                           onCancelInvite={handleCancelInvite}
+                          notice={notice}
+                          onOpenStudent={isTeacherOwner
+                            ? (userId) => openAnalytics({ mode: 'student', selectedId: userId })
+                            : undefined}
                         />
                       )}
-                      {currentTab === 'stats' && <ClassStatsTab metrics={selectedClass.metrics ?? []} />}
+                      {currentTab === 'stats' && (
+                        <ClassStatsTab
+                          key={selectedClass.id}
+                          classroom={selectedClass}
+                          view={analyticsView}
+                          onViewChange={setAnalyticsView}
+                        />
+                      )}
 
-                      {classActionError && <p role="alert" className="text-sm text-rose-300">{classActionError}</p>}
-                      {classActionMessage && <p role="status" className="text-sm text-emerald-300">{classActionMessage}</p>}
                     </div>
                   </>
                 )}

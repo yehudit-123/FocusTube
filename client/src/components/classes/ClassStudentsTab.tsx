@@ -4,7 +4,9 @@
  */
 
 import React, { useState } from 'react';
-import { Classroom } from '../../types';
+import { Classroom, ClassMember } from '../../types';
+import { Avatar, StudentCard } from './StudentCard';
+import { ActionNotice, ClassNotice } from './ActionNotice';
 import { Check, Clock, Crown, Mail, Plus, UserMinus, UserPlus, Users, X } from 'lucide-react';
 
 interface ClassStudentsTabProps {
@@ -16,26 +18,12 @@ interface ClassStudentsTabProps {
   onRemoveMember: (userId: string) => void;
   onAddStudents: (emails: string[]) => Promise<boolean>;
   onCancelInvite: (email: string) => void;
+  onOpenStudent?: (userId: string) => void; // teacher class owner: open the student's viewing data
+  notice: ClassNotice | null;
 }
-
-const initials = (name: string) =>
-  name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-const Avatar: React.FC<{ name: string; tone?: 'indigo' | 'amber' | 'purple' }> = ({ name, tone = 'indigo' }) => {
-  const tones = {
-    indigo: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
-    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    purple: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-  };
-  return (
-    <div className={`w-10 h-10 shrink-0 rounded-full border flex items-center justify-center text-sm font-bold ${tones[tone]}`}>
-      {initials(name)}
-    </div>
-  );
-};
 
 const SectionTitle: React.FC<{ icon: React.ReactNode; title: string; count?: number }> = ({ icon, title, count }) => (
   <div className="flex items-center gap-2 text-white font-bold">
@@ -54,6 +42,8 @@ export const ClassStudentsTab: React.FC<ClassStudentsTabProps> = ({
   onRemoveMember,
   onAddStudents,
   onCancelInvite,
+  onOpenStudent,
+  notice,
 }) => {
   const [emailsInput, setEmailsInput] = useState('');
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -63,6 +53,42 @@ export const ClassStudentsTab: React.FC<ClassStudentsTabProps> = ({
   const memberEmails = new Set(classroom.members.map((m) => m.email.toLowerCase()).filter(Boolean));
   const pendingInvites = classroom.authorized_students.filter((email) => !memberEmails.has(email.toLowerCase()));
   const studentsCount = classroom.members.filter((m) => !m.is_owner).length;
+
+  // Remove with an inline confirmation. `compact` hides the label on small screens (list layout).
+  const renderRemoveControl = (member: ClassMember, compact: boolean) =>
+    confirmRemoveId === member.user_id ? (
+      <>
+        <span className="text-xs text-slate-300">להסיר מהכיתה?</span>
+        <button
+          type="button"
+          onClick={() => { onRemoveMember(member.user_id); setConfirmRemoveId(null); }}
+          disabled={isBusy}
+          className="px-2.5 py-1 rounded-lg text-xs bg-rose-600 hover:bg-rose-500 text-white font-medium disabled:opacity-50"
+        >
+          הסר
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmRemoveId(null)}
+          className="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-white"
+        >
+          ביטול
+        </button>
+      </>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setConfirmRemoveId(member.user_id)}
+        disabled={isBusy}
+        className={compact
+          ? 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-50'
+          : 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 bg-slate-900 border border-slate-800 hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10 disabled:opacity-50'}
+        aria-label={`הסר את ${member.display_name} מהכיתה`}
+      >
+        <UserMinus className="w-4 h-4" />
+        <span className={compact ? 'hidden sm:inline' : undefined}>הסר</span>
+      </button>
+    );
 
   const handleAddStudents = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,67 +166,55 @@ export const ClassStudentsTab: React.FC<ClassStudentsTabProps> = ({
           <p className="text-xs text-slate-400">
             תלמידים שהוספתם כאן מצטרפים מיד עם קוד הכיתה <strong className="font-mono text-indigo-300">{classroom.join_code}</strong>. תלמידים אחרים שיזינו את הקוד ישלחו בקשת הצטרפות לאישורכם.
           </p>
+          <ActionNotice notice={notice} anchor="students-add" />
         </section>
       )}
 
       {/* Members */}
       <section className="space-y-3">
         <SectionTitle icon={<Users className="w-5 h-5 text-indigo-400" />} title="משתתפי הכיתה" count={classroom.member_count} />
+        <ActionNotice notice={notice} anchor="students-members" />
         {studentsCount === 0 && (
           <p className="text-sm text-slate-400">עדיין אין תלמידים בכיתה. שתפו את קוד הכיתה כדי שתלמידים יוכלו להצטרף.</p>
         )}
-        <ul className="divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
-          {classroom.members.map((member) => (
-            <li key={member.user_id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar name={member.display_name} tone={member.is_owner ? 'purple' : 'indigo'} />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white truncate">
-                  {member.display_name}
-                  {member.user_id === currentUserId && <span className="text-xs font-normal text-slate-400"> (את/ה)</span>}
-                </p>
-                {member.email && <p className="text-xs text-slate-400 font-mono truncate" dir="ltr">{member.email}</p>}
-              </div>
-              {member.is_owner ? (
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                  <Crown className="w-3 h-3" />
-                  {isTeacherClass ? 'מורה' : 'יוצר/ת הקבוצה'}
-                </span>
-              ) : isOwner && (
-                confirmRemoveId === member.user_id ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-slate-300">להסיר מהכיתה?</span>
-                    <button
-                      type="button"
-                      onClick={() => { onRemoveMember(member.user_id); setConfirmRemoveId(null); }}
-                      disabled={isBusy}
-                      className="px-2.5 py-1 rounded-lg text-xs bg-rose-600 hover:bg-rose-500 text-white font-medium disabled:opacity-50"
-                    >
-                      הסר
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmRemoveId(null)}
-                      className="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-white"
-                    >
-                      ביטול
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemoveId(member.user_id)}
-                    disabled={isBusy}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
-                    aria-label={`הסר את ${member.display_name} מהכיתה`}
-                  >
-                    <UserMinus className="w-4 h-4" />
-                    <span className="hidden sm:inline">הסר</span>
-                  </button>
-                )
-              )}
-            </li>
-          ))}
-        </ul>
+        {isTeacherClass ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {classroom.members.map((member) => (
+              <StudentCard
+                key={member.user_id}
+                member={member}
+                isCurrentUser={member.user_id === currentUserId}
+                isTeacherClass
+                onOpen={!member.is_owner && onOpenStudent ? () => onOpenStudent(member.user_id) : undefined}
+                actions={!member.is_owner && isOwner && renderRemoveControl(member, false)}
+              />
+            ))}
+          </div>
+        ) : (
+          // Student group: the original list, unchanged.
+          <ul className="divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+            {classroom.members.map((member) => (
+              <li key={member.user_id} className="flex items-center gap-3 px-4 py-3">
+                <Avatar name={member.display_name} imageUrl={member.avatar_url} tone={member.is_owner ? 'purple' : 'indigo'} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-white truncate">
+                    {member.display_name}
+                    {member.user_id === currentUserId && <span className="text-xs font-normal text-slate-400"> (את/ה)</span>}
+                  </p>
+                  {member.email && <p className="text-xs text-slate-400 font-mono truncate" dir="ltr">{member.email}</p>}
+                </div>
+                {member.is_owner ? (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    <Crown className="w-3 h-3" />
+                    יוצר/ת הקבוצה
+                  </span>
+                ) : isOwner && (
+                  <div className="flex items-center gap-1.5">{renderRemoveControl(member, true)}</div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Invited by email but not joined yet */}

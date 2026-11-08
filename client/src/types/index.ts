@@ -99,11 +99,35 @@ export interface StudentMetric {
   }>;
 }
 
+// One student's aggregated data for one class video (sessions with at least one reading).
+export interface VideoStudentMetric {
+  user_id: string;
+  sessions_count: number;
+  total_watch_time_seconds: number;
+  average_concentration: number;
+  pauses_count: number;
+  correct_answers_count: number;
+  wrong_answers_count: number;
+  timeline_readings: Array<{ position_seconds: number; score: number }>; // sampled, latest session
+}
+
+export interface VideoMetrics {
+  content_id: string; // the id stored in the class content_ids
+  video_id: string;
+  youtube_id: string;
+  title: string;
+  deleted: boolean; // the video itself was deleted (tombstone)
+  removed: boolean; // soft-removed from the class (hidden from students)
+  students: VideoStudentMetric[]; // only students who watched the video
+}
+
 export interface ClassMember {
   user_id: string;
   display_name: string;
   email: string; // empty unless the viewer owns the class (or is this member)
   is_owner: boolean;
+  avatar_url?: string | null; // future profile image
+  created_at?: string | null; // owner only
 }
 
 export interface JoinRequest {
@@ -123,7 +147,8 @@ export interface Classroom {
   category: string;
   role: 'student' | 'teacher';
   join_code: string;
-  content_ids: string[];
+  content_ids: string[]; // for non-owners, without the soft-removed ones
+  removed_content_ids: string[]; // owner only: soft-removed, hidden from students
   member_ids: string[];
   authorized_students: string[]; // owner only
   created_at: string;
@@ -132,6 +157,7 @@ export interface Classroom {
   members: ClassMember[];
   join_requests: JoinRequest[]; // owner only
   metrics?: StudentMetric[];
+  metrics_by_video?: VideoMetrics[]; // owner of a teacher class only
 }
 
 type float = number;

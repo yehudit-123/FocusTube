@@ -14,7 +14,9 @@ from server.app.models.classroom import (
     ClassResponse,
     ClassMember,
     JoinRequestInfo,
-    StudentMetric
+    StudentMetric,
+    VideoMetrics,
+    VideoStudentMetric,
 )
 from server.app.services.auth_service import get_current_user
 
@@ -122,6 +124,109 @@ async def _student_metrics(db, class_doc: dict) -> List[StudentMetric]:
     return metrics
 
 
+TIMELINE_MAX_POINTS = 30
+WATCH_SECONDS_PER_READING = 2.5
+
+
+def _sample_timeline(readings: List[dict]) -> List[dict]:
+    """Evenly sample a session's readings, so the chart keeps its shape at a small size."""
+    if len(readings) > TIMELINE_MAX_POINTS:
+        step = (len(readings) - 1) / (TIMELINE_MAX_POINTS - 1)
+        readings = [readings[round(i * step)] for i in range(TIMELINE_MAX_POINTS)]
+    return [
+        {"position_seconds": round(r.get("position_seconds", 0.0), 1), "score": round(r.get("score", 0.0), 3)}
+        for r in readings
+    ]
+
+
+async def _video_ids_by_content_id(db, content_ids: List[str]) -> dict:
+    """Map content ids (real content ids or lib-<video_id>) to video ids, in one query."""
+    result = {c: c.removeprefix("lib-") for c in content_ids if c.startswith("lib-")}
+    real_ids = [c for c in content_ids if not c.startswith("lib-")]
+    if real_ids:
+        async for content in db.content.find({"id": {"$in": real_ids}}, {"id": 1, "video_id": 1}):
+            result[content["id"]] = content["video_id"]
+    return result
+
+
+async def _metrics_by_video(db, class_doc: dict) -> List[VideoMetrics]:
+    """Per-video viewing data of the approved students, for every video in the class
+    (deleted ones too, from their tombstone). Aggregated only: no landmarks or video."""
+    class_content_ids = class_doc.get("content_ids", [])
+    removed_ids = set(class_doc.get("removed_content_ids", []))
+    student_ids = [m for m in class_doc.get("member_ids", []) if m != class_doc["owner_id"]]
+    if not class_content_ids:
+        return []
+
+    class_video_ids = await _video_ids_by_content_id(db, class_content_ids)
+    video_ids = list(set(class_video_ids.values()))
+    videos = {}
+    async for v in db.videos.find({"id": {"$in": video_ids}}, {"id": 1, "youtube_id": 1, "title": 1}):
+        videos[v["id"]] = {"youtube_id": v["youtube_id"], "title": v.get("title", ""), "deleted": False}
+    missing = [v for v in video_ids if v not in videos]
+    if missing:
+        async for tomb in db.deleted_videos.find({"video_id": {"$in": missing}}):
+            videos[tomb["video_id"]] = {"youtube_id": tomb["youtube_id"], "title": tomb.get("title", ""), "deleted": True}
+
+    # One query for every student session of a class video, grouped in memory by
+    # (video id, student). A session holds the student's own content id or lib-<video_id>.
+    by_video_student: dict = {}
+    if student_ids and videos:
+        youtube_to_video = {v["youtube_id"]: vid for vid, v in videos.items()}
+        sessions = await db.sessions.find({
+            "user_id": {"$in": student_ids},
+            "reading_count": {"$gt": 0},  # "watched" = at least one reading
+            "$or": [
+                {"content_id": {"$in": [f"lib-{vid}" for vid in videos]}},
+                {"youtube_id": {"$in": list(youtube_to_video)}},
+            ],
+        }, {"pause_events.is_correct": 1, "readings.position_seconds": 1, "readings.score": 1,
+            "user_id": 1, "content_id": 1, "youtube_id": 1, "average_score": 1,
+            "reading_count": 1, "started_at": 1}).to_list(length=None)
+
+        session_video_ids = await _video_ids_by_content_id(db, list({s["content_id"] for s in sessions}))
+        for s in sessions:
+            video_id = session_video_ids.get(s["content_id"]) or youtube_to_video.get(s.get("youtube_id"))
+            if video_id in videos:
+                by_video_student.setdefault((video_id, s["user_id"]), []).append(s)
+
+    result = []
+    for content_id in class_content_ids:
+        video_id = class_video_ids.get(content_id)
+        video = videos.get(video_id)
+        if not video:
+            continue  # unknown/legacy id: nothing to show
+
+        students = []
+        for student_id in student_ids:
+            sessions = by_video_student.get((video_id, student_id))
+            if not sessions:
+                continue
+            pauses = [p for s in sessions for p in s.get("pause_events", [])]
+            latest = max(sessions, key=lambda s: s["started_at"])
+            students.append(VideoStudentMetric(
+                user_id=student_id,
+                sessions_count=len(sessions),
+                total_watch_time_seconds=sum(s.get("reading_count", 0) for s in sessions) * WATCH_SECONDS_PER_READING,
+                average_concentration=round(sum(s.get("average_score", 0.0) for s in sessions) / len(sessions), 2),
+                pauses_count=len(pauses),
+                correct_answers_count=sum(1 for p in pauses if p.get("is_correct") is True),
+                wrong_answers_count=sum(1 for p in pauses if p.get("is_correct") is False),
+                timeline_readings=_sample_timeline(latest.get("readings", [])),
+            ))
+
+        result.append(VideoMetrics(
+            content_id=content_id,
+            video_id=video_id,
+            youtube_id=video["youtube_id"],
+            title=video["title"],
+            deleted=video["deleted"],
+            removed=content_id in removed_ids,
+            students=students,
+        ))
+    return result
+
+
 async def _class_response(db, class_doc: dict, current_user: dict, with_details: bool = False) -> ClassResponse:
     """Build the class as the current user may see it.
 
@@ -133,9 +238,15 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
     is_owner = membership == "owner"
     can_see_content = membership in ("owner", "member")
     member_ids = class_doc.get("member_ids", [])
+    removed_ids = class_doc.get("removed_content_ids", [])
+    # Soft-removed videos stay in the class for the owner only.
+    content_ids = class_doc.get("content_ids", [])
+    if not is_owner:
+        content_ids = [c for c in content_ids if c not in removed_ids]
 
     members: List[ClassMember] = []
     metrics: Optional[List[StudentMetric]] = None
+    metrics_by_video: Optional[List[VideoMetrics]] = None
     if with_details and can_see_content:
         users = {u["id"]: u async for u in db.users.find({"id": {"$in": member_ids}})}
         # Owner first, then members in the order they joined.
@@ -149,9 +260,12 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
                 display_name=user.get("display_name", "משתמש"),
                 email=user.get("email", "") if is_owner or mem_id == current_user["id"] else "",
                 is_owner=mem_id == class_doc["owner_id"],
+                avatar_url=user.get("avatar_url"),
+                created_at=user.get("created_at") if is_owner else None,
             ))
         if is_owner and class_doc.get("role") == "teacher":
             metrics = await _student_metrics(db, class_doc)
+            metrics_by_video = await _metrics_by_video(db, class_doc)
 
     return ClassResponse(
         id=class_doc["id"],
@@ -161,7 +275,8 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
         category=class_doc.get("category", "אחר"),
         role=class_doc.get("role", "student"),
         join_code=class_doc.get("join_code", ""),
-        content_ids=class_doc.get("content_ids", []) if can_see_content else [],
+        content_ids=content_ids if can_see_content else [],
+        removed_content_ids=removed_ids if is_owner else [],
         member_ids=member_ids if can_see_content else [],
         authorized_students=class_doc.get("authorized_students", []) if is_owner else [],
         created_at=class_doc["created_at"],
@@ -170,6 +285,7 @@ async def _class_response(db, class_doc: dict, current_user: dict, with_details:
         members=members,
         join_requests=[JoinRequestInfo(**r) for r in class_doc.get("join_requests", [])] if is_owner else [],
         metrics=metrics,
+        metrics_by_video=metrics_by_video,
     )
 
 
@@ -201,6 +317,7 @@ async def create_class(
         "role": req.role,  # "student" | "teacher"
         "join_code": generate_join_code(),
         "content_ids": [],
+        "removed_content_ids": [],  # soft-removed videos, hidden from students
         "member_ids": [user_id],  # Owner is first member
         "authorized_students": auth_emails,
         "join_requests": [],
@@ -405,9 +522,46 @@ async def add_video_to_class(
 
     await db.classes.update_one(
         {"id": class_id},
-        {"$addToSet": {"content_ids": req.content_id}}
+        {"$addToSet": {"content_ids": req.content_id}, "$pull": {"removed_content_ids": req.content_id}}
     )
     return {"message": "הסרטון נוסף לכיתה בהצלחה"}
+
+
+async def _get_owned_teacher_class_video(db, class_id: str, content_id: str, user_id: str) -> dict:
+    class_doc = await _get_owned_class(db, class_id, user_id)
+    if class_doc.get("role") != "teacher":
+        raise HTTPException(status_code=400, detail={"message": "הסרה זמנית של סרטון אפשרית רק בכיתת מורה"})
+    if content_id not in class_doc.get("content_ids", []):
+        raise HTTPException(status_code=404, detail={"message": "הסרטון אינו בכיתה"})
+    return class_doc
+
+
+@router.post("/{class_id}/videos/{content_id}/remove", response_model=ClassResponse)
+async def soft_remove_video_from_class(
+    class_id: str,
+    content_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """First step of removing a video from a teacher class: hide it from the students,
+    while the teacher keeps it (and its viewing data) and can restore it."""
+    db = get_db()
+    await _get_owned_teacher_class_video(db, class_id, content_id, current_user["id"])
+    await db.classes.update_one({"id": class_id}, {"$addToSet": {"removed_content_ids": content_id}})
+    class_doc = await db.classes.find_one({"id": class_id})
+    return await _class_response(db, class_doc, current_user, with_details=True)
+
+
+@router.post("/{class_id}/videos/{content_id}/restore", response_model=ClassResponse)
+async def restore_video_to_class(
+    class_id: str,
+    content_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    db = get_db()
+    await _get_owned_teacher_class_video(db, class_id, content_id, current_user["id"])
+    await db.classes.update_one({"id": class_id}, {"$pull": {"removed_content_ids": content_id}})
+    class_doc = await db.classes.find_one({"id": class_id})
+    return await _class_response(db, class_doc, current_user, with_details=True)
 
 
 @router.delete("/{class_id}/videos/{content_id}")
@@ -419,9 +573,10 @@ async def remove_video_from_class(
     db = get_db()
     await _get_owned_class(db, class_id, current_user["id"])
 
+    # Permanent: the video leaves the class content, and with it its viewing data.
     await db.classes.update_one(
         {"id": class_id},
-        {"$pull": {"content_ids": content_id}}
+        {"$pull": {"content_ids": content_id, "removed_content_ids": content_id}}
     )
     return {"message": "הסרטון הוסר מהכיתה"}
 
