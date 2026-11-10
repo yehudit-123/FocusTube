@@ -1,15 +1,11 @@
-
 services:
   mongo:
     image: mongo:7.0
-    container_name: FocusTube_mongo
     restart: unless-stopped
-    ports:
-      - "27017:27017"
     volumes:
       - mongo_data:/data/db
     networks:
-      - FocusTube_net
+      - focustube_net
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 5s
@@ -17,10 +13,7 @@ services:
       retries: 5
 
   server:
-    build:
-      context: ./server
-      dockerfile: Dockerfile
-    container_name: FocusTube_server
+    image: diti3613/focustube-server:1.0
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -28,14 +21,11 @@ services:
       - .env
     environment:
       - MONGO_URL=mongodb://mongo:27017/FocusTube
-      - SECRET_JWT=${SECRET_JWT:-FocusTube_super_secret_jwt_key_2026_dev_secure}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
     depends_on:
       mongo:
         condition: service_healthy
     networks:
-      - FocusTube_net
+      - focustube_net
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s
@@ -43,28 +33,18 @@ services:
       retries: 3
 
   client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-      args:
-        - VITE_API_URL=${VITE_API_URL:-http://localhost:8000}
-        - VITE_MODEL_VERSION=${VITE_MODEL_VERSION:-v4_2}
-    container_name: FocusTube_client
+    image: diti3613/focustube-client:1.0
     restart: unless-stopped
     ports:
       - "3000:3000"
-    environment:
-      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000}
-      - VITE_MODEL_VERSION=${VITE_MODEL_VERSION:-v4_2}
     depends_on:
       - server
     networks:
-      - FocusTube_net
+      - focustube_net
 
 volumes:
   mongo_data:
-    name: FocusTube_mongo_data
-    external: true
+
 networks:
-  FocusTube_net:
+  focustube_net:
     driver: bridge
