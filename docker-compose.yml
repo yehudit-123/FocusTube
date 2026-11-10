@@ -13,7 +13,7 @@ services:
       retries: 5
 
   server:
-    image: diti3613/focustube-server:1.0
+    image: MY/focustube-server:1.0
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -33,7 +33,7 @@ services:
       retries: 3
 
   client:
-    image: diti3613/focustube-client:1.0
+    image: MY/focustube-client:1.0
     restart: unless-stopped
     ports:
       - "3000:3000"
