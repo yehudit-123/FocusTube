@@ -14,9 +14,10 @@ async def connect_db():
     global client, db
     try:
         client = AsyncIOMotorClient(settings.MONGO_URL, serverSelectionTimeoutMS=5000)
-        # Parse database name from MONGO_URL or fallback to FocusTube
-        db_name = settings.MONGO_URL.rsplit('/', 1)[-1].split('?')[0] or "FocusTube"
-        db = client[db_name]
+        # Database name comes from the path of MONGO_URL (works for mongodb:// and
+        # mongodb+srv://, with or without ?options); falls back to FocusTube.
+        db = client.get_default_database(default="FocusTube")
+        db_name = db.name
         logger.info(f"Connecting to MongoDB database: {db_name}")
         
         # Create indexes
