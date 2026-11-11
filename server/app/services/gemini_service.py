@@ -18,6 +18,9 @@ from server.app.prompts.gemini_prompts import (
 
 logger = logging.getLogger(__name__)
 
+# Per-request HTTP timeout for the Gemini call, so a hung request cannot block forever.
+GEMINI_TIMEOUT_MS = 120_000
+
 
 def validate_gemini_response(data: Any, expected_segment_count: int) -> Tuple[bool, Optional[str], Optional[Dict[str, Any]]]:
     """Validates the returned JSON strictly according to FocusTube section 6 requirements.
@@ -135,7 +138,10 @@ def call_gemini_api(video_title: str, total_duration_seconds: float, formatted_s
     # Attempt up to 2 times (retry once on validation or network failure)
     for attempt in range(2):
         try:
-            client = genai.Client(api_key=api_key)
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+            )
             
             response = client.models.generate_content(
                 model=settings.GEMINI_MODEL,

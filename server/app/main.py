@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
 from server.app.config import settings
-from server.app.database import connect_db, close_db
+from server.app.database import connect_db, close_db, get_db
+from server.app.services.video_lookup import recover_stuck_videos
 from server.app.routers import auth, users, content, videos, sessions, classes
 
 # Configure logging
@@ -30,6 +31,8 @@ async def lifespan(app: FastAPI):
         logger.info("GEMINI_API_KEY is configured.")
 
     await connect_db()
+    # Videos left in 'processing' by a stopped instance are released on startup too.
+    await recover_stuck_videos(get_db())
     yield
     await close_db()
 
@@ -45,7 +48,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # Allows requests from client container and dev servers
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

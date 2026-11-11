@@ -10,7 +10,7 @@ from server.app.models.video import VideoModel
 from server.app.services.auth_service import get_current_user
 from server.app.services.youtube_service import extract_youtube_id, fetch_video_metadata
 from server.app.services.video_processor import process_video_background
-from server.app.services.video_lookup import load_video_or_placeholder
+from server.app.services.video_lookup import load_video_or_placeholder, recover_stuck_videos
 
 router = APIRouter(prefix="/api/content", tags=["content"])
 
@@ -124,6 +124,7 @@ async def list_user_content(
 ):
     db = get_db()
     user_id = current_user["id"]
+    await recover_stuck_videos(db)
 
     if scope == "all":
         # Library view: all available videos
@@ -185,6 +186,7 @@ async def get_content_item(
 ):
     db = get_db()
     user_id = current_user["id"]
+    await recover_stuck_videos(db)
 
     # Check if it's a library synthetic id (lib-<video_id>) or real content_id
     if content_id.startswith("lib-"):

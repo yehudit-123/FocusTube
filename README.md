@@ -37,9 +37,9 @@ The project uses `.env` (configured locally) and `.env.example`:
 | Variable | Description | Default / Example |
 | :--- | :--- | :--- |
 | `MONGO_URL` | MongoDB connection string | `mongodb://mongo:27017/FocusTube` |
-| `SECRET_JWT` | Secret key used to sign 24h JWT tokens | `FocusTube_super_secret_jwt_key_2026_dev_secure` |
+| `SECRET_JWT` | Secret key used to sign 24h JWT tokens | change-me |
 | `GEMINI_API_KEY` | Google Gemini API key (**EMPTY** in submitted repo) | `` |
-| `GEMINI_MODEL` | Gemini model name | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `VITE_API_URL` | Server API URL accessible by the browser | `http://localhost:8000` |
 | `VITE_MODEL_VERSION` | Selected ONNX attention model file | `v4_2` |
 

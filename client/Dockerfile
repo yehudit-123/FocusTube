@@ -4,6 +4,9 @@ FROM --platform=linux/amd64 node:20-alpine AS builder
 WORKDIR /app
 
 # Accept build arguments for API URL and Model version
+# For a same-origin (Cloud Run + Load Balancer) image, pass an empty value:
+#   docker build --build-arg VITE_API_URL= -t <image> .
+# The client then calls relative paths (/api/..., /health).
 ARG VITE_API_URL=http://localhost:8000
 ARG VITE_MODEL_VERSION=v4_2
 

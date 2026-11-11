@@ -6,7 +6,11 @@
 
 import { User, ContentItem, Video, Session, Classroom } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// VITE_API_URL undefined -> local default (docker compose / npm run dev).
+// VITE_API_URL = ''      -> same origin: requests go to relative paths like '/api/...'
+//                           (Cloud Run behind a Load Balancer that routes /api/* and /health).
+// A trailing slash is stripped so `${API_BASE_URL}/api/...` never produces '//'.
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
 const TOKEN_KEY = 'FocusTube_token';
 const USER_KEY = 'FocusTube_user';
 

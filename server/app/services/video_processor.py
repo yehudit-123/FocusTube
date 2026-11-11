@@ -2,6 +2,7 @@
 Coordinates transcript retrieval, segmentation, Gemini question generation, and database updates.
 """
 
+import asyncio
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -26,7 +27,8 @@ async def process_video_background(video_id: str, youtube_id: str):
         title = meta.get("title", f"YouTube Video ({youtube_id})")
 
         # 2. Fetch transcript
-        entries, total_duration = fetch_youtube_transcript(youtube_id)
+        # Synchronous network call: run in a worker thread so the event loop stays free.
+        entries, total_duration = await asyncio.to_thread(fetch_youtube_transcript, youtube_id)
         if not entries or total_duration <= 0:
             logger.info(f"No transcript found for video {youtube_id}")
             await db.videos.update_one(
@@ -59,7 +61,10 @@ async def process_video_background(video_id: str, youtube_id: str):
         formatted_text = format_segments_for_gemini(segments)
 
         # 4. Call Gemini
-        ai_data, failure_reason = call_gemini_api(
+        # call_gemini_api is synchronous (blocking HTTP); run it in a worker thread so
+        # the event loop keeps serving other requests (including /health).
+        ai_data, failure_reason = await asyncio.to_thread(
+            call_gemini_api,
             video_title=title,
             total_duration_seconds=total_duration,
             formatted_segments=formatted_text,

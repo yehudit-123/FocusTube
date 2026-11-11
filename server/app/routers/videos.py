@@ -6,6 +6,7 @@ from server.app.database import get_db
 from server.app.models.video import VideoModel
 from server.app.services.auth_service import get_current_user
 from server.app.services.video_processor import process_video_background
+from server.app.services.video_lookup import recover_stuck_videos
 
 router = APIRouter(prefix="/api/videos", tags=["videos"])
 
@@ -19,6 +20,8 @@ async def retry_video_processing(
     db = get_db()
     if db is None:
         raise HTTPException(status_code=503, detail={"message": "שירות מסד הנתונים אינו זמין"})
+
+    await recover_stuck_videos(db)
 
     video = await db.videos.find_one({"id": video_id})
     if not video:
@@ -68,6 +71,7 @@ async def get_video(
     current_user: dict = Depends(get_current_user)
 ):
     db = get_db()
+    await recover_stuck_videos(db)
     video = await db.videos.find_one({"id": video_id})
     if not video:
         raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
