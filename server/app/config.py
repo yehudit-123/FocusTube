@@ -8,8 +8,8 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     MONGO_URL: str = "mongodb://mongo:27017/FocusTube"
-    SECRET_JWT: str = "FocusTube_super_secret_jwt_key_2026_dev_secure"
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    SECRET_JWT: str = ""
+    GEMINI_MODEL: str = "gemini-3.8-flash"
     JWT_EXPIRATION_SECONDS: int = 86400  # 24 hours
 
     @property
@@ -24,3 +24,7 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+# In production (Cloud Run) a missing or weak signing secret must stop the server,
+# instead of silently signing tokens with a known value.
+if os.getenv("APP_ENV") == "production" and len(settings.SECRET_JWT) < 32:
+    raise RuntimeError("SECRET_JWT must be set to a strong random value (32+ characters)")
