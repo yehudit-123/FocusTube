@@ -8,7 +8,7 @@ WORKDIR /app
 #   docker build --build-arg VITE_API_URL= -t <image> .
 # The client then calls relative paths (/api/..., /health).
 ARG VITE_API_URL=http://localhost:8000
-ARG VITE_MODEL_VERSION=v4_2
+ARG VITE_MODEL_VERSION=v4_7
 
 ENV VITE_API_URL=${VITE_API_URL}
 ENV VITE_MODEL_VERSION=${VITE_MODEL_VERSION}

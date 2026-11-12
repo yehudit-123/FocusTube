@@ -41,7 +41,7 @@ The project uses `.env` (configured locally) and `.env.example`:
 | `GEMINI_API_KEY` | Google Gemini API key (**EMPTY** in submitted repo) | `` |
 | `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `VITE_API_URL` | Server API URL accessible by the browser | `http://localhost:8000` |
-| `VITE_MODEL_VERSION` | Selected ONNX attention model file | `v4_2` |
+| `VITE_MODEL_VERSION` | Selected ONNX attention model file | `v4_7` |
 
 ---
 
@@ -54,10 +54,10 @@ client/public/models/
 ├── v2.onnx
 ├── v3.onnx
 ├── v4.onnx
-├── v4_2.onnx    # (Default model used by VITE_MODEL_VERSION=v4_2)
+├── v4_2.onnx    
 ├── v4_3.onnx
 ├── v4_4.onnx
-├── v4_7.onnx
+├── v4_7.onnx#    (Default model used by VITE_MODEL_VERSION=v4_7)
 └── v4_66.onnx
 ```
 
