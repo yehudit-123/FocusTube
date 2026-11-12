@@ -10,8 +10,8 @@
 import { FilesetResolver, FaceLandmarker } from '@mediapipe/tasks-vision';
 import * as ort from 'onnxruntime-web';
 
-const MODEL_VERSION = import.meta.env.VITE_MODEL_VERSION || 'v4_2';
-const MODEL_URL = `/models/${MODEL_VERSION}.onnx?v=2`;
+const MODEL_VERSION = import.meta.env.VITE_MODEL_VERSION || 'v4_7';
+const MODEL_URL = `/models/${MODEL_VERSION}.onnx?v=7`;
 
 const TARGET_FPS = 10;
 const FRAME_INTERVAL_MS = 1000 / TARGET_FPS; // 100ms
@@ -251,7 +251,7 @@ export class AttentionTracker {
         rawScore = Math.max(0.0, Math.min(1.0, rawScore));
       }
 
-      // For v4_2+: Check per-frame attention weights output
+      // For v4_7+: Check per-frame attention weights output
       // If present, use the frame with the highest attention-weight / drop moment
       for (let i = 1; i < outputNames.length; i++) {
         const outName = outputNames[i].toLowerCase();
