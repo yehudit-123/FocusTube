@@ -13,13 +13,13 @@ import {
   Clock,
   TrendingUp,
   ChevronLeft,
-  Loader2,
   AlertCircle,
   HelpCircle,
   CheckCircle2,
   XCircle,
   RotateCcw,
 } from 'lucide-react';
+import { BlinkingEye } from '../components/BlinkingEye';
 
 export const HistoryView: React.FC = () => {
   const { sessionId: requestedSessionId } = useParams<{ sessionId: string }>();
@@ -99,10 +99,7 @@ export const HistoryView: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-          <p className="text-sm">טוען נתוני היסטוריה...</p>
-        </div>
+        <BlinkingEye text="טוען נתוני היסטוריה..." />
       ) : error ? (
         <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-3">
           <AlertCircle className="w-6 h-6 shrink-0" />
@@ -178,7 +175,7 @@ export const HistoryView: React.FC = () => {
           <div className="lg:col-span-8 space-y-6">
             {isLoadingDetails ? (
               <div className="h-96 flex items-center justify-center bg-slate-900 border border-slate-800 rounded-3xl">
-                <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+                <BlinkingEye variant="inline" />
               </div>
             ) : selectedSession ? (
               <div className="space-y-6">

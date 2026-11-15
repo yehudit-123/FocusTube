@@ -8,7 +8,8 @@ import { api } from '../services/api';
 import { useAutoRefresh, keepIfSame } from '../hooks/useAutoRefresh';
 import { VideoCard } from '../components/VideoCard';
 import { AddVideoModal } from '../components/AddVideoModal';
-import { Search, Plus, Loader2, Sparkles, AlertCircle, BookOpen } from 'lucide-react';
+import { Search, Plus, Sparkles, AlertCircle, BookOpen } from 'lucide-react';
+import { BlinkingEye } from '../components/BlinkingEye';
 
 const CATEGORIES = [
   'הכל',
@@ -161,10 +162,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo }) => {
 
       {/* Video Grid / Loading / Empty States */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-          <p className="text-sm">טוען את ספריית הסרטונים...</p>
-        </div>
+        <BlinkingEye text="טוען את ספריית הסרטונים..." />
       ) : error ? (
         <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-3">
           <AlertCircle className="w-6 h-6 shrink-0" />
