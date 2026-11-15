@@ -118,7 +118,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         {/* 1. Update Display Name */}
         <form onSubmit={handleUpdateName} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
           <h3 className="text-sm font-bold text-white">עדכון שם מוצג</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={displayName}
@@ -128,7 +128,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <button
               type="submit"
               disabled={isLoadingName}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors"
+              className="sm:shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors"
             >
               {isLoadingName ? 'שומר...' : 'עדכן שם'}
             </button>

@@ -56,7 +56,7 @@ export const SessionChart: React.FC<SessionChartProps> = ({
   return (
     <div className="w-full bg-slate-950/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-inner">
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block" />
             <span className="text-slate-300 font-medium">ציון ריכוז מוחלק (0–1)</span>
