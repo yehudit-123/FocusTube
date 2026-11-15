@@ -19,7 +19,7 @@ from server.app.prompts.gemini_prompts import (
 logger = logging.getLogger(__name__)
 
 # Per-request HTTP timeout for the Gemini call, so a hung request cannot block forever.
-GEMINI_TIMEOUT_MS = 120_000
+GEMINI_TIMEOUT_MS = 240_000
 
 
 def validate_gemini_response(data: Any, expected_segment_count: int) -> Tuple[bool, Optional[str], Optional[Dict[str, Any]]]:

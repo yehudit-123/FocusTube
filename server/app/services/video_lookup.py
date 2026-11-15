@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 # A video that has been 'processing' for longer than this is treated as stuck
 # (e.g. the Cloud Run instance running its background task was stopped).
-STUCK_PROCESSING_AFTER = timedelta(minutes=10)
+STUCK_PROCESSING_AFTER = timedelta(minutes=15)
 
 
 async def recover_stuck_videos(db) -> None:
