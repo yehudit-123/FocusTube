@@ -1,14 +1,29 @@
 """User models and schemas."""
 
-from pydantic import BaseModel, EmailStr, Field
+import re
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 from datetime import datetime
+
+
+def _validate_password_strength(password: str) -> str:
+    """Require at least one letter and at least one non-letter character."""
+    if not re.search(r'[A-Za-zא-ת]', password):
+        raise ValueError("הסיסמה חייבת להכיל לפחות אות אחת")
+    if not re.search(r'[^A-Za-zא-ת]', password):
+        raise ValueError("הסיסמה חייבת להכיל לפחות תו אחד שאינו אות (ספרה או סימן)")
+    return password
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     display_name: str = Field(..., min_length=2)
+
+    @field_validator("password")
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        return _validate_password_strength(v)
 
 
 class LoginRequest(BaseModel):
@@ -36,3 +51,8 @@ class UpdateUserRequest(BaseModel):
 class ChangePasswordRequest(BaseModel):
     current_password: str
     new_password: str = Field(..., min_length=8)
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_strength(cls, v: str) -> str:
+        return _validate_password_strength(v)

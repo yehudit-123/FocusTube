@@ -34,6 +34,16 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
       return;
     }
 
+    if (!/[A-Za-zא-ת]/.test(password)) {
+      setErrorMessage('על הסיסמה להכיל לפחות אות אחת');
+      return;
+    }
+
+    if (!/[^A-Za-zא-ת]/.test(password)) {
+      setErrorMessage('על הסיסמה להכיל לפחות תו אחד שאינו אות (ספרה או סימן)');
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage(null);
 

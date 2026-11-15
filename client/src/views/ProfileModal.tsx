@@ -68,6 +68,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       return;
     }
 
+    if (!/[A-Za-zא-ת]/.test(newPassword)) {
+      setPwdError('הסיסמה החדשה חייבת להכיל לפחות אות אחת');
+      return;
+    }
+
+    if (!/[^A-Za-zא-ת]/.test(newPassword)) {
+      setPwdError('הסיסמה החדשה חייבת להכיל לפחות תו אחד שאינו אות (ספרה או סימן)');
+      return;
+    }
+
     setIsLoadingPwd(true);
     setPwdSuccess(null);
     setPwdError(null);
