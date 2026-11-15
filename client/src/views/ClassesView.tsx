@@ -17,10 +17,10 @@ import {
   ShieldCheck,
   X,
   AlertCircle,
-  Loader2,
   BarChart3,
   Video as VideoIcon,
 } from 'lucide-react';
+import { BlinkingEye } from '../components/BlinkingEye';
 
 type ClassTabId = 'videos' | 'students' | 'stats';
 
@@ -485,10 +485,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-          <p className="text-sm">טוען כיתות לימוד...</p>
-        </div>
+        <BlinkingEye text="טוען כיתות לימוד..." />
       ) : error ? (
         <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-3">
           <AlertCircle className="w-6 h-6 shrink-0" />
