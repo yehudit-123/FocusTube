@@ -119,13 +119,13 @@ export const HistoryView: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Sessions List (4 cols) */}
-          <div className="lg:col-span-4 space-y-3">
+          {/* Sessions List (4 cols) — hidden on mobile when a session is selected */}
+          <div className={`lg:col-span-4 space-y-3 ${selectedSession ? 'hidden lg:block' : ''}`}>
             <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
               כל הסשנים ({sessions.length})
             </h3>
 
-            <div className="space-y-2.5 max-h-[650px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
               {sessions.map((s) => {
                 const isSelected = selectedSession?.id === s.id;
                 return (
@@ -171,8 +171,18 @@ export const HistoryView: React.FC = () => {
             </div>
           </div>
 
-          {/* Session Detail (8 cols) */}
+          {/* Session Detail (8 cols) — full width on mobile */}
           <div className="lg:col-span-8 space-y-6">
+            {/* Mobile back button */}
+            {selectedSession && (
+              <button
+                onClick={() => { setSelectedSession(null); navigate('/history'); }}
+                className="flex lg:hidden items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors mb-2"
+              >
+                <span>→</span>
+                <span>חזרה לרשימת הסשנים</span>
+              </button>
+            )}
             {isLoadingDetails ? (
               <div className="h-96 flex items-center justify-center bg-slate-900 border border-slate-800 rounded-3xl">
                 <BlinkingEye variant="inline" />

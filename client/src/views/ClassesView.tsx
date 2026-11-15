@@ -465,7 +465,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setIsJoinModalOpen(true)}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-sm transition-colors cursor-pointer"
@@ -519,8 +519,8 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Class List (4 cols) */}
-          <div className="lg:col-span-4 space-y-3">
+          {/* Class List (4 cols) — hidden on mobile when a class is selected */}
+          <div className={`lg:col-span-4 space-y-3 ${selectedClass ? 'hidden lg:block' : ''}`}>
             <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
               הכיתות שלי ({classes.length})
             </h3>
@@ -584,6 +584,16 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
 
           {/* Selected class (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
+            {/* Mobile back button */}
+            {selectedClass && (
+              <button
+                onClick={() => { setSelectedClass(null); navigate('/classes'); }}
+                className="flex lg:hidden items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors mb-2"
+              >
+                <span>→</span>
+                <span>חזרה לרשימת הכיתות</span>
+              </button>
+            )}
             {selectedClass && (
               <div className="space-y-6">
                 <ClassHeader classroom={selectedClass} />
@@ -601,7 +611,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                   <>
                     <ClassTabs tabs={tabs} activeTab={currentTab} onChange={setActiveTab} />
 
-                    <div role="tabpanel" className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                    <div role="tabpanel" className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
                       {currentTab === 'videos' && (
                         <ClassVideosTab
                           key={selectedClass.id}

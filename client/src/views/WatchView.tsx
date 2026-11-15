@@ -444,9 +444,9 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
       </div>
 
       {/* Main Viewport Grid: Video Player + Camera & Concentration Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left Column: YouTube Video Player (8 cols) */}
-        <div className="lg:col-span-8 space-y-4">
+        <div className="md:col-span-8 space-y-4">
           <div className="relative aspect-video bg-black rounded-3xl overflow-hidden border border-slate-800 shadow-2xl">
             <div id="youtube-player" className="w-full h-full" />
           </div>
@@ -466,7 +466,7 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
         </div>
 
         {/* Right Column: Camera & Live Concentration Monitor (4 cols) */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="md:col-span-4 space-y-4">
           {/* Concentration Meter Card */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
