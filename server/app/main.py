@@ -25,7 +25,12 @@ logger = logging.getLogger("FocusTube")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Check GEMINI_API_KEY on startup
-    if not settings.gemini_api_key:
+    if settings.GEMINI_BACKEND == "vertex":
+        logger.info(
+            f"Gemini backend=vertex, project={settings.GOOGLE_CLOUD_PROJECT or '(from default credentials)'}, "
+            f"location={settings.GOOGLE_CLOUD_LOCATION}, model={settings.GEMINI_MODEL}"
+        )
+    elif not settings.gemini_api_key:
         logger.warning("WARNING: GEMINI_API_KEY is empty or not configured. AI question generation will be disabled until a valid key is provided.")
     else:
         logger.info("GEMINI_API_KEY is configured.")
