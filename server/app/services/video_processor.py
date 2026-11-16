@@ -7,7 +7,8 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from server.app.database import get_db
-from server.app.services.youtube_service import fetch_video_metadata, fetch_youtube_transcript
+from server.app.services.youtube_service import fetch_video_metadata
+from server.app.services.transcript_service import fetch_transcript_with_fallback, TranscriptFallbackError
 from server.app.services.segmentation import segment_transcript, format_segments_for_gemini
 from server.app.services.gemini_service import call_gemini_api
 
@@ -28,7 +29,21 @@ async def process_video_background(video_id: str, youtube_id: str):
 
         # 2. Fetch transcript
         # Synchronous network call: run in a worker thread so the event loop stays free.
-        entries, total_duration = await asyncio.to_thread(fetch_youtube_transcript, youtube_id)
+        try:
+            entries, total_duration = await asyncio.to_thread(fetch_transcript_with_fallback, youtube_id)
+        except TranscriptFallbackError as e:
+            logger.warning(f"Transcript fallback failed for video {youtube_id}: {e.reason}")
+            await db.videos.update_one(
+                {"id": video_id},
+                {"$set": {
+                    "title": title,
+                    "status": "questions_failed",
+                    "failure_reason": e.reason,
+                    "categories": ["אחר"],
+                    "processed_at": datetime.now(timezone.utc)
+                }}
+            )
+            return
         if not entries or total_duration <= 0:
             logger.info(f"No transcript found for video {youtube_id}")
             await db.videos.update_one(

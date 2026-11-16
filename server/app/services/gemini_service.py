@@ -19,7 +19,26 @@ from server.app.prompts.gemini_prompts import (
 logger = logging.getLogger(__name__)
 
 # Per-request HTTP timeout for the Gemini call, so a hung request cannot block forever.
-GEMINI_TIMEOUT_MS = 120_000
+GEMINI_TIMEOUT_MS = 240_000
+
+
+def http_status_code(e: Exception) -> Optional[int]:
+    """Numeric HTTP status of a Gemini SDK error (APIError.code), if there is one."""
+    code = getattr(e, "code", None)
+    return code if isinstance(code, int) and not isinstance(code, bool) else None
+
+
+def is_quota_error(e: Exception) -> bool:
+    """Quota / rate limit / depleted prepaid credits. Retrying does not help."""
+    status = str(getattr(e, "status", "") or "").upper()
+    text = str(e).lower()
+    return (
+        status == "RESOURCE_EXHAUSTED"
+        or "resource_exhausted" in text
+        or http_status_code(e) in (429, 402)
+        or "prepayment credits" in text
+        or "quota" in text
+    )
 
 
 def validate_gemini_response(data: Any, expected_segment_count: int) -> Tuple[bool, Optional[str], Optional[Dict[str, Any]]]:
@@ -191,6 +210,9 @@ def call_gemini_api(video_title: str, total_duration_seconds: float, formatted_s
         except Exception as e:
             err_str = str(e).lower()
             logger.error(f"Error calling Gemini API on attempt {attempt + 1}: {e}")
+            # Quota / credits: checked first and never retried.
+            if is_quota_error(e):
+                return None, "gemini_quota_exceeded"
             if any(marker in err_str for marker in (
                 "api_key", "api key", "invalid api", "unauthorized", "unauthenticated", "permission_denied",
                 "401", "403"
