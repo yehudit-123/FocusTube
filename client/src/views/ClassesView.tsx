@@ -65,6 +65,10 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
+  // Delete class confirmation
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Bumped when a user action starts, so an auto-refresh already in flight drops its
   // (older) result instead of overwriting the action's result.
   const actionVersionRef = useRef(0);
@@ -399,6 +403,25 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       `video:${contentId}`
     );
 
+  const handleDeleteClass = async () => {
+    if (!selectedClass) return;
+    actionVersionRef.current++;
+    setIsDeleting(true);
+    try {
+      await api.deleteClass(selectedClass.id);
+      const deletedId = selectedClass.id;
+      setClasses((prev) => prev.filter((c) => c.id !== deletedId));
+      setSelectedClass(null);
+      setIsDeleteConfirmOpen(false);
+      navigate('/classes');
+    } catch (err: any) {
+      setIsDeleteConfirmOpen(false);
+      setNotice({ kind: 'error', text: err?.message || 'לא ניתן למחוק את הכיתה', anchor: 'class' });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   // VideoCard reports status changes (processing finished, or a deleted video was
   // re-uploaded, which keeps its old id) so the class list stays current.
   const handleClassVideoUpdated = useCallback((updated: Video) => {
@@ -596,7 +619,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
             )}
             {selectedClass && (
               <div className="space-y-6">
-                <ClassHeader classroom={selectedClass} />
+                <ClassHeader classroom={selectedClass} onDelete={isOwner ? () => setIsDeleteConfirmOpen(true) : undefined} />
                 <ActionNotice notice={notice} anchor="class" />
 
                 {!isMember ? (
@@ -782,6 +805,49 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Class Confirmation Modal */}
+      {isDeleteConfirmOpen && selectedClass && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-sm bg-slate-900 border border-rose-500/30 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-white">מחיקת כיתה</h2>
+                <p className="text-xs text-slate-400">פעולה זו אינה הפיכה</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-300 leading-relaxed">
+              האם אתה בטוח/ה שברצונך למחוק את הכיתה{' '}
+              <span className="font-bold text-white">"{selectedClass.name}"</span>?
+              <br />
+              כל הסרטונים, הנתונים וחברי הכיתה יוסרו לצמיתות.
+            </p>
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsDeleteConfirmOpen(false)}
+                disabled={isDeleting}
+                className="px-4 py-2.5 rounded-xl text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+              >
+                ביטול
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteClass}
+                disabled={isDeleting}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm transition-all shadow-lg shadow-rose-600/30 disabled:opacity-50"
+              >
+                {isDeleting ? 'מוחק...' : 'כן, מחק את הכיתה'}
+              </button>
+            </div>
           </div>
         </div>
       )}
