@@ -1,12 +1,13 @@
 /**
  * FocusTube - User Profile Modal
- * Profile settings, name change, password update, and account deletion.
+ * Profile settings, name change, password update, avatar upload, and account deletion.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { User } from '../types';
 import { api, setStoredUser } from '../services/api';
-import { X, User as UserIcon, Key, Trash2, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Key, Trash2, Camera, Loader2 } from 'lucide-react';
+import { UserAvatar } from '../components/UserAvatar';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -36,6 +37,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [nameError, setNameError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
   const [pwdError, setPwdError] = useState<string | null>(null);
+
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen || !user) return null;
 
@@ -105,6 +110,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Reset input so the same file can be re-selected after removal
+    e.target.value = '';
+
+    setAvatarError(null);
+    setIsUploadingAvatar(true);
+    try {
+      const updated = await api.uploadAvatar(file);
+      setStoredUser(updated);
+      onUserUpdated(updated);
+    } catch (err: any) {
+      setAvatarError(err?.message || 'שגיאה בהעלאת התמונה');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarError(null);
+    setIsUploadingAvatar(true);
+    try {
+      const updated = await api.deleteAvatar();
+      setStoredUser(updated);
+      onUserUpdated(updated);
+    } catch (err: any) {
+      setAvatarError(err?.message || 'שגיאה במחיקת התמונה');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-6 max-h-[90vh] overflow-y-auto">
@@ -115,13 +153,64 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-            <UserIcon className="w-6 h-6" />
+        {/* Header with avatar */}
+        <div className="flex items-center gap-4">
+          {/* Clickable avatar */}
+          <div className="relative group shrink-0">
+            <UserAvatar
+              displayName={user.display_name || 'משתמש'}
+              avatarUrl={user.avatar_url}
+              size="w-16 h-16"
+            />
+            {/* Upload overlay */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploadingAvatar}
+              className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              title="העלאת תמונת פרופיל"
+            >
+              {isUploadingAvatar
+                ? <Loader2 className="w-5 h-5 text-white animate-spin" />
+                : <Camera className="w-5 h-5 text-white" />
+              }
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={handleAvatarFileChange}
+            />
           </div>
-          <div>
+
+          <div className="flex-1 min-w-0">
             <h2 className="text-xl font-bold text-white">הגדרות פרופיל אישי</h2>
-            <p className="text-xs text-slate-400 font-mono">{user.email}</p>
+            <p className="text-xs text-slate-400 font-mono truncate">{user.email}</p>
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingAvatar}
+                className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+              >
+                {user.avatar_url ? 'החלפת תמונה' : 'העלאת תמונה'}
+              </button>
+              {user.avatar_url && (
+                <>
+                  <span className="text-slate-600 text-xs">·</span>
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    disabled={isUploadingAvatar}
+                    className="text-xs text-rose-400 hover:text-rose-300 transition-colors"
+                  >
+                    הסרת תמונה
+                  </button>
+                </>
+              )}
+            </div>
+            {avatarError && <p className="text-xs text-rose-400 mt-1">{avatarError}</p>}
           </div>
         </div>
 
