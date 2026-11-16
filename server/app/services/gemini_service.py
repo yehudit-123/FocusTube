@@ -6,10 +6,10 @@ import os
 import json
 import logging
 from typing import Dict, Any, List, Optional, Tuple
-from google import genai
 from google.genai import types
 
 from server.app.config import settings
+from server.app.services.genai_client import make_genai_client, is_vertex, error_text
 from server.app.prompts.gemini_prompts import (
     GEMINI_SYSTEM_PROMPT,
     GEMINI_USER_MESSAGE_TEMPLATE,
@@ -143,8 +143,7 @@ def call_gemini_api(video_title: str, total_duration_seconds: float, formatted_s
     Handles missing keys, invalid keys, rate limits, schema retry, and errors gracefully.
     Returns (result_dict, failure_reason).
     """
-    api_key = settings.gemini_api_key
-    if not api_key:
+    if not is_vertex() and not settings.gemini_api_key:
         logger.warning("No GEMINI_API_KEY configured in environment.")
         return None, "no_api_key"
 
@@ -157,10 +156,7 @@ def call_gemini_api(video_title: str, total_duration_seconds: float, formatted_s
     # Attempt up to 2 times (retry once on validation or network failure)
     for attempt in range(2):
         try:
-            client = genai.Client(
-                api_key=api_key,
-                http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
-            )
+            client = make_genai_client(http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
             
             response = client.models.generate_content(
                 model=settings.GEMINI_MODEL,
@@ -209,11 +205,24 @@ def call_gemini_api(video_title: str, total_duration_seconds: float, formatted_s
 
         except Exception as e:
             err_str = str(e).lower()
-            logger.error(f"Error calling Gemini API on attempt {attempt + 1}: {e}")
+            if is_vertex():
+                logger.error(
+                    f"Error calling Gemini API on attempt {attempt + 1} (model={settings.GEMINI_MODEL}, "
+                    f"http_status={http_status_code(e)}): {error_text(e)}"
+                )
+            else:
+                logger.error(f"Error calling Gemini API on attempt {attempt + 1}: {e}")
             # Quota / credits: checked first and never retried.
             if is_quota_error(e):
                 return None, "gemini_quota_exceeded"
-            if any(marker in err_str for marker in (
+            if is_vertex():
+                # No API key in vertex mode: auth/permission problems and a model that is
+                # not available in this location are service problems, not retried.
+                if http_status_code(e) in (401, 403, 404) or any(marker in err_str for marker in (
+                    "permission_denied", "unauthenticated", "credentials"
+                )):
+                    return None, "gemini_unavailable"
+            elif any(marker in err_str for marker in (
                 "api_key", "api key", "invalid api", "unauthorized", "unauthenticated", "permission_denied",
                 "401", "403"
             )):

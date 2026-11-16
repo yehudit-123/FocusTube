@@ -3,6 +3,8 @@ Reads configuration from environment variables with sensible defaults.
 """
 
 import os
+from typing import Literal
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -11,6 +13,16 @@ class Settings(BaseSettings):
     SECRET_JWT: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"
     JWT_EXPIRATION_SECONDS: int = 86400  # 24 hours
+    # "studio" = Gemini Developer API with GEMINI_API_KEY; "vertex" = Vertex AI with
+    # application default credentials (no API key).
+    GEMINI_BACKEND: Literal["studio", "vertex"] = "studio"
+    GOOGLE_CLOUD_PROJECT: str = ""
+    GOOGLE_CLOUD_LOCATION: str = "global"
+
+    @field_validator("GEMINI_BACKEND", mode="before")
+    @classmethod
+    def _normalize_backend(cls, value):
+        return (value.strip().lower() or "studio") if isinstance(value, str) else value
 
     @property
     def gemini_api_key(self) -> str:
