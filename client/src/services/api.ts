@@ -38,6 +38,8 @@ export const getHebrewFailureReason = (reason?: string | null): string => {
       return 'מפתח ה-Gemini API שהוגדר אינו תקין או שנחסם.';
     case 'gemini_unavailable':
       return 'שירות Gemini אינו זמין כרגע (עומס, חריגת מכסה או תקלה בשירות). ניתן לנסות שוב מאוחר יותר.';
+    case 'gemini_quota_exceeded':
+      return 'חרגנו ממכסת או מיתרת הקרדיט של Gemini. ניתן לנסות שוב מאוחר יותר.';
     case 'no_transcript':
       return 'לא נמצא תמלול ביוטיוב עבור סרטון זה (חסר כתוביות).';
     case 'invalid_ai_response':

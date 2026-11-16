@@ -30,7 +30,7 @@ class VideoModel(BaseModel):
     categories: List[str] = ["אחר"]
     segments: List[VideoSegmentModel] = []
     status: str = "processing"  # "ready" | "processing" | "questions_failed"
-    failure_reason: Optional[str] = None  # "no_api_key" | "invalid_api_key" | "gemini_unavailable" | "no_transcript" | "invalid_ai_response"
+    failure_reason: Optional[str] = None  # "no_api_key" | "invalid_api_key" | "gemini_unavailable" | "gemini_quota_exceeded" | "no_transcript" | "invalid_ai_response"
     processed_at: Optional[datetime] = None
     created_at: datetime
     last_retry_at: Optional[datetime] = None

@@ -15,8 +15,19 @@ from google.genai import types
 
 from server.app.config import settings
 from server.app.services.youtube_service import fetch_youtube_transcript
+from server.app.services.gemini_service import http_status_code, is_quota_error
 
 logger = logging.getLogger(__name__)
+
+
+class TranscriptFallbackError(Exception):
+    """The Gemini fallback failed (not "no speech"). .reason is a failure_reason value:
+    "gemini_quota_exceeded" or "gemini_unavailable"."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
 
 # Transcribing a whole video takes longer than generating questions from text.
 GEMINI_TRANSCRIPT_TIMEOUT_MS = 600_000
@@ -25,7 +36,8 @@ TRANSCRIPT_PROMPT = """Transcribe the speech in this video, in the language that
 
 
 def fetch_transcript_with_fallback(youtube_id: str) -> Tuple[Optional[List[Dict[str, Any]]], float]:
-    """Same contract as fetch_youtube_transcript: (entries, total_duration) or (None, 0.0)."""
+    """Same contract as fetch_youtube_transcript: (entries, total_duration) or (None, 0.0).
+    Raises TranscriptFallbackError when the Gemini fallback itself fails."""
     try:
         entries, total_duration = fetch_youtube_transcript(youtube_id)
         if entries and total_duration > 0:
@@ -44,7 +56,9 @@ def _is_number(value: Any) -> bool:
 
 
 def _transcribe_with_gemini(youtube_id: str) -> Tuple[Optional[List[Dict[str, Any]]], float]:
-    """Ask Gemini to transcribe the video from its URL. Never raises."""
+    """Ask Gemini to transcribe the video from its URL.
+    Returns (None, 0.0) for a real empty result (no speech, no API key); any Gemini
+    failure is raised only as TranscriptFallbackError."""
     try:
         api_key = settings.gemini_api_key
         if not api_key:
@@ -106,5 +120,9 @@ def _transcribe_with_gemini(youtube_id: str) -> Tuple[Optional[List[Dict[str, An
         return entries, total_duration
 
     except Exception as e:
-        logger.error(f"Gemini transcript fallback failed for {youtube_id}: {type(e).__name__}: {e}")
-        return None, 0.0
+        reason = "gemini_quota_exceeded" if is_quota_error(e) else "gemini_unavailable"
+        logger.error(
+            f"Gemini transcript fallback failed for {youtube_id}: {type(e).__name__}: {e} "
+            f"(model={settings.GEMINI_MODEL}, http_status={http_status_code(e)}, reason={reason})"
+        )
+        raise TranscriptFallbackError(reason) from None
