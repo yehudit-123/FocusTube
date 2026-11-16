@@ -5,7 +5,8 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { User } from '../types';
-import { BookOpen, Video, Users, History, LogOut, User as UserIcon, Brain, Menu, X } from 'lucide-react';
+import { BookOpen, Video, Users, History, LogOut, Brain, Menu, X } from 'lucide-react';
+import { UserAvatar } from './UserAvatar';
 
 interface NavbarProps {
   user: User;
@@ -78,7 +79,11 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile })
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
               title="הגדרות פרופיל משתמש"
             >
-              <UserIcon className="w-4 h-4 text-indigo-400" />
+              <UserAvatar
+                displayName={user.display_name || 'משתמש'}
+                avatarUrl={user.avatar_url}
+                size="w-6 h-6"
+              />
               <span className="max-w-[120px] truncate font-medium">
                 {user.display_name || 'משתמש'}
               </span>
@@ -101,7 +106,11 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile })
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
               title="פרופיל"
             >
-              <UserIcon className="w-4 h-4 text-indigo-400" />
+              <UserAvatar
+                displayName={user.display_name || 'משתמש'}
+                avatarUrl={user.avatar_url}
+                size="w-6 h-6"
+              />
               <span className="max-w-[80px] truncate font-medium text-xs">
                 {user.display_name || 'משתמש'}
               </span>

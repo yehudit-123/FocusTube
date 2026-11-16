@@ -41,6 +41,7 @@ class UserResponse(BaseModel):
     id: str
     email: str
     display_name: str
+    avatar_url: Optional[str] = None
     created_at: datetime
 
 

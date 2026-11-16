@@ -1,11 +1,15 @@
 """User profile endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import base64
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from server.app.database import get_db
 from server.app.models.user import UserResponse, UpdateUserRequest, ChangePasswordRequest
 from server.app.services.auth_service import get_current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/users", tags=["users"])
+
+AVATAR_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
+AVATAR_ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 
 @router.get("/me", response_model=UserResponse)
@@ -14,6 +18,7 @@ async def get_my_profile(current_user: dict = Depends(get_current_user)):
         id=current_user["id"],
         email=current_user["email"],
         display_name=current_user["display_name"],
+        avatar_url=current_user.get("avatar_url"),
         created_at=current_user["created_at"]
     )
 
@@ -33,6 +38,56 @@ async def update_my_profile(req: UpdateUserRequest, current_user: dict = Depends
         id=current_user["id"],
         email=current_user["email"],
         display_name=current_user["display_name"],
+        avatar_url=current_user.get("avatar_url"),
+        created_at=current_user["created_at"]
+    )
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    if file.content_type not in AVATAR_ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "סוג קובץ לא נתמך. יש להעלות תמונה מסוג JPEG, PNG, WebP או GIF."}
+        )
+
+    contents = await file.read()
+    if len(contents) > AVATAR_MAX_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail={"message": "התמונה גדולה מדי. הגודל המרבי הוא 5MB."}
+        )
+
+    b64 = base64.b64encode(contents).decode("utf-8")
+    avatar_url = f"data:{file.content_type};base64,{b64}"
+
+    db = get_db()
+    await db.users.update_one({"id": current_user["id"]}, {"$set": {"avatar_url": avatar_url}})
+    current_user["avatar_url"] = avatar_url
+
+    return UserResponse(
+        id=current_user["id"],
+        email=current_user["email"],
+        display_name=current_user["display_name"],
+        avatar_url=avatar_url,
+        created_at=current_user["created_at"]
+    )
+
+
+@router.delete("/me/avatar", response_model=UserResponse)
+async def delete_avatar(current_user: dict = Depends(get_current_user)):
+    db = get_db()
+    await db.users.update_one({"id": current_user["id"]}, {"$unset": {"avatar_url": ""}})
+    current_user.pop("avatar_url", None)
+
+    return UserResponse(
+        id=current_user["id"],
+        email=current_user["email"],
+        display_name=current_user["display_name"],
+        avatar_url=None,
         created_at=current_user["created_at"]
     )
 

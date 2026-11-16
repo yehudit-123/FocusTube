@@ -145,6 +145,33 @@ export const api = {
   updateMe: (data: { display_name?: string }) =>
     request<User>('/api/users/me', { method: 'PATCH', body: JSON.stringify(data) }),
 
+  uploadAvatar: async (file: File): Promise<User> => {
+    const token = getStoredToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE_URL}/api/users/me/avatar`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (res.status === 401) {
+      removeStoredToken();
+      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      throw new Error('פג תוקף ההתחברות. אנא התחבר מחדש.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (data as any).message || (data as any).detail?.message || 'שגיאה בהעלאת התמונה';
+      throw new Error(msg);
+    }
+    return data as User;
+  },
+
+  deleteAvatar: () =>
+    request<User>('/api/users/me/avatar', { method: 'DELETE' }),
+
   changePassword: (data: { current_password: string; new_password: string }) =>
     request<{ message: string }>('/api/users/me/change-password', { method: 'POST', body: JSON.stringify(data) }),
 
