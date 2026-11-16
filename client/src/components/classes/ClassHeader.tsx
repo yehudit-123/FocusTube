@@ -4,16 +4,18 @@
 
 import React, { useState } from 'react';
 import { Classroom } from '../../types';
-import { Check, Copy, GraduationCap, Users } from 'lucide-react';
+import { Check, Copy, GraduationCap, Trash2, Users } from 'lucide-react';
 
 interface ClassHeaderProps {
   classroom: Classroom;
+  onDelete?: () => void;
 }
 
-export const ClassHeader: React.FC<ClassHeaderProps> = ({ classroom }) => {
+export const ClassHeader: React.FC<ClassHeaderProps> = ({ classroom, onDelete }) => {
   const [copied, setCopied] = useState(false);
   const isTeacherClass = classroom.role === 'teacher';
-
+  const isOwner = classroom.membership === 'owner';
+console.log("classroom.membership" ,classroom.membership)
   const copyCode = () => {
     navigator.clipboard.writeText(classroom.join_code);
     setCopied(true);
@@ -51,18 +53,32 @@ export const ClassHeader: React.FC<ClassHeaderProps> = ({ classroom }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-2xl">
-          <span className="text-xs text-slate-400">קוד שיתוף:</span>
-          <span className="text-base font-black font-mono text-indigo-400">{classroom.join_code}</span>
-          <button
-            type="button"
-            onClick={copyCode}
-            className="p-1 hover:text-white text-slate-400 transition-colors"
-            title="העתק קוד ללוח"
-            aria-label="העתק את קוד הכיתה"
-          >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-          </button>
+        <div className="flex items-center gap-3 self-start">
+          <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-2xl">
+            <span className="text-xs text-slate-400">קוד שיתוף:</span>
+            <span className="text-base font-black font-mono text-indigo-400">{classroom.join_code}</span>
+            <button
+              type="button"
+              onClick={copyCode}
+              className="p-1 hover:text-white text-slate-400 transition-colors"
+              title="העתק קוד ללוח"
+              aria-label="העתק את קוד הכיתה"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            </button>
+          </div>
+
+          {isOwner && onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-all"
+              title="מחק כיתה"
+              aria-label="מחק כיתה"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </div>
