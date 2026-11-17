@@ -42,6 +42,54 @@ The project uses `.env` (configured locally) and `.env.example`:
 | `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `VITE_API_URL` | Server API URL accessible by the browser | `http://localhost:8000` |
 | `VITE_MODEL_VERSION` | Selected ONNX attention model file | `v4_7` |
+| `SMTP_HOST` | SMTP server hostname | `smtp.gmail.com` |
+| `SMTP_PORT` | SMTP server port (STARTTLS) | `587` |
+| `SMTP_USER` | Gmail address used to send verification codes | `` |
+| `SMTP_PASSWORD` | Gmail App Password (not your account password) | `` |
+| `EMAIL_FROM` | "From" address in sent emails (defaults to `SMTP_USER`) | `` |
+| `RESEND_API_KEY` | Optional Resend API key (fallback if SMTP not configured) | `` |
+
+---
+
+## 📧 Email Verification
+
+FocusTube supports **optional** email verification via a 6-digit code. Verification is never required — the app works fully for unverified users. When configured, a yellow banner appears below the navigation bar with an "אמת עכשיו" button.
+
+### Recommended: Gmail SMTP with an App Password
+
+Gmail SMTP can deliver to **any email address**. Steps:
+
+1. Enable 2-Step Verification on your Google account.
+2. Generate an App Password at <https://myaccount.google.com/apppasswords> (name it "FocusTube").
+3. Add to your `.env`:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-address@gmail.com
+SMTP_PASSWORD=your-16-character-app-password
+EMAIL_FROM=your-address@gmail.com
+```
+
+### Local development
+
+Copy `.env.example` to `.env` and fill in the SMTP values. The server reads them on startup; no restart of docker-compose is needed if you rebuild the image.
+
+### Cloud Run deployment
+
+Store the App Password as a **Secret** in Google Cloud Secret Manager, then mount it into the Cloud Run service:
+
+```bash
+gcloud secrets create focustube-smtp-password --replication-policy="automatic"
+echo -n "your-app-password" | gcloud secrets versions add focustube-smtp-password --data-file=-
+
+# In the Cloud Run service deployment:
+gcloud run deploy focustube-server \
+  --set-secrets="SMTP_PASSWORD=focustube-smtp-password:latest" \
+  --set-env-vars="SMTP_USER=your-address@gmail.com,EMAIL_FROM=your-address@gmail.com"
+```
+
+> **Never commit `SMTP_PASSWORD` to git.** The `.gitignore` already excludes `.env`.
 
 ---
 

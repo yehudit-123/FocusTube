@@ -178,6 +178,13 @@ export const api = {
   deleteAccount: () =>
     request<{ message: string }>('/api/users/me', { method: 'DELETE' }),
 
+  // Email verification
+  sendVerificationCode: () =>
+    request<{ status: string }>('/api/auth/verify/send', { method: 'POST' }),
+
+  confirmVerificationCode: (code: string) =>
+    request<User>('/api/auth/verify/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+
   // Content & Library
   getContent: (params?: { search?: string; category?: string; scope?: 'mine' | 'all' }) => {
     const query = new URLSearchParams();

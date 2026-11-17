@@ -8,6 +8,7 @@ export interface User {
   display_name: string;
   avatar_url?: string | null;
   created_at: string;
+  email_verified?: boolean;
 }
 
 export interface Question {

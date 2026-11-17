@@ -11,6 +11,8 @@ import {
 import { User, ContentItem } from './types';
 import { api, getStoredToken, removeStoredToken, setStoredUser } from './services/api';
 import { Navbar } from './components/Navbar';
+import { VerificationBanner } from './components/VerificationBanner';
+import { VerificationModal } from './components/VerificationModal';
 import { LoginView } from './views/LoginView';
 import { RegisterView } from './views/RegisterView';
 import { LibraryView } from './views/LibraryView';
@@ -83,6 +85,12 @@ function ProtectedRoute({ currentUser }: { currentUser: User | null }) {
 
 function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: AppProps) {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+
+  const handleVerified = (updatedUser: User) => {
+    onUserUpdated(updatedUser);
+    setIsVerifyModalOpen(false);
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -91,6 +99,9 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
         onLogout={onLogout}
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
+      {!currentUser.email_verified && (
+        <VerificationBanner onVerifyClick={() => setIsVerifyModalOpen(true)} />
+      )}
       <main className="flex-1 pb-16">
         <Outlet />
       </main>
@@ -100,7 +111,15 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
         onClose={() => setIsProfileModalOpen(false)}
         onUserUpdated={onUserUpdated}
         onAccountDeleted={onAccountDeleted}
+        onOpenVerification={() => setIsVerifyModalOpen(true)}
       />
+      {isVerifyModalOpen && (
+        <VerificationModal
+          user={currentUser}
+          onClose={() => setIsVerifyModalOpen(false)}
+          onVerified={handleVerified}
+        />
+      )}
     </div>
   );
 }
