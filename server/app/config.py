@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     GOOGLE_CLOUD_PROJECT: str = ""
     GOOGLE_CLOUD_LOCATION: str = "global"
 
+    # Email / SMTP (all optional — app works fine when empty)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    EMAIL_FROM: str = ""
+    RESEND_API_KEY: str = ""
+
     @field_validator("GEMINI_BACKEND", mode="before")
     @classmethod
     def _normalize_backend(cls, value):

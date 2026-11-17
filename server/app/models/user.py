@@ -43,6 +43,7 @@ class UserResponse(BaseModel):
     display_name: str
     avatar_url: Optional[str] = None
     created_at: datetime
+    email_verified: bool = False
 
 
 class UpdateUserRequest(BaseModel):

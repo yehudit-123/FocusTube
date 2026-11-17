@@ -15,6 +15,7 @@ interface ProfileModalProps {
   onClose: () => void;
   onUserUpdated: (user: User) => void;
   onAccountDeleted: () => void;
+  onOpenVerification?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -23,6 +24,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onUserUpdated,
   onAccountDeleted,
+  onOpenVerification,
 }) => {
   const [displayName, setDisplayName] = useState(user?.display_name || '');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -188,6 +190,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <h2 className="text-xl font-bold text-white">הגדרות פרופיל אישי</h2>
             <p className="text-xs text-slate-400 font-mono truncate">{user.email}</p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              {/* Email verification status */}
+              {user.email_verified ? (
+                <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
+                  <svg className="w-3 h-3" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="6" fill="#10b981" fillOpacity="0.2"/><path d="M3.5 6l1.75 1.75L8.5 4.5" stroke="#34d399" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  מאומת
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { onClose(); onOpenVerification?.(); }}
+                  className="inline-flex items-center gap-1 text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors border border-amber-500/30 rounded px-1.5 py-0.5"
+                >
+                  לאימות
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}

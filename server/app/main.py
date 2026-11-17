@@ -13,6 +13,7 @@ from server.app.config import settings
 from server.app.database import connect_db, close_db, get_db
 from server.app.services.video_lookup import recover_stuck_videos
 from server.app.routers import auth, users, content, videos, sessions, classes
+from server.app.routers import verify
 
 # Configure logging
 logging.basicConfig(
@@ -78,6 +79,7 @@ async def health_check():
 
 # Include API Routers
 app.include_router(auth.router)
+app.include_router(verify.router)
 app.include_router(users.router)
 app.include_router(content.router)
 app.include_router(videos.router)

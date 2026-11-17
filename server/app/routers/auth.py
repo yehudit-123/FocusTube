@@ -33,7 +33,8 @@ async def register(req: RegisterRequest):
         "email": email_clean,
         "password_hash": hashed_pwd,
         "display_name": req.display_name.strip(),
-        "created_at": now
+        "created_at": now,
+        "email_verified": False,
     }
 
     await db.users.insert_one(user_doc)
@@ -42,7 +43,8 @@ async def register(req: RegisterRequest):
         id=user_id,
         email=email_clean,
         display_name=req.display_name.strip(),
-        created_at=now
+        created_at=now,
+        email_verified=False,
     )
 
 

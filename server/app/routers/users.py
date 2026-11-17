@@ -8,7 +8,7 @@ from server.app.services.auth_service import get_current_user, hash_password, ve
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
-AVATAR_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
+AVATAR_MAX_BYTES = 20 * 1024 * 1024  # 20 MB
 AVATAR_ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 
@@ -19,7 +19,8 @@ async def get_my_profile(current_user: dict = Depends(get_current_user)):
         email=current_user["email"],
         display_name=current_user["display_name"],
         avatar_url=current_user.get("avatar_url"),
-        created_at=current_user["created_at"]
+        created_at=current_user["created_at"],
+        email_verified=current_user.get("email_verified", False),
     )
 
 
@@ -39,7 +40,8 @@ async def update_my_profile(req: UpdateUserRequest, current_user: dict = Depends
         email=current_user["email"],
         display_name=current_user["display_name"],
         avatar_url=current_user.get("avatar_url"),
-        created_at=current_user["created_at"]
+        created_at=current_user["created_at"],
+        email_verified=current_user.get("email_verified", False),
     )
 
 
@@ -58,7 +60,7 @@ async def upload_avatar(
     if len(contents) > AVATAR_MAX_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail={"message": "התמונה גדולה מדי. הגודל המרבי הוא 5MB."}
+            detail={"message": "התמונה גדולה מדי. הגודל המרבי הוא 20MB."}
         )
 
     b64 = base64.b64encode(contents).decode("utf-8")
@@ -73,7 +75,8 @@ async def upload_avatar(
         email=current_user["email"],
         display_name=current_user["display_name"],
         avatar_url=avatar_url,
-        created_at=current_user["created_at"]
+        created_at=current_user["created_at"],
+        email_verified=current_user.get("email_verified", False),
     )
 
 
@@ -88,7 +91,8 @@ async def delete_avatar(current_user: dict = Depends(get_current_user)):
         email=current_user["email"],
         display_name=current_user["display_name"],
         avatar_url=None,
-        created_at=current_user["created_at"]
+        created_at=current_user["created_at"],
+        email_verified=current_user.get("email_verified", False),
     )
 
 
