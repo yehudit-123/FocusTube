@@ -34,7 +34,8 @@ async def connect_db():
         await db.classes.create_index("join_code", unique=True, sparse=True)
         await db.classes.create_index("owner_id")
         # 6. Email verifications: TTL on expires_at (auto-delete expired docs), unique user_id
-        await db.email_verifications.create_index("user_id", unique=True)
+        await db.email_verifications.create_index("user_id", unique=True, sparse=True)
+        await db.email_verifications.create_index("pre_email", unique=True, sparse=True)
         await db.email_verifications.create_index("expires_at", expireAfterSeconds=0)
         
         logger.info("MongoDB indexes verified successfully.")

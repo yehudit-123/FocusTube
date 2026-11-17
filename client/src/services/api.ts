@@ -185,6 +185,13 @@ export const api = {
   confirmVerificationCode: (code: string) =>
     request<User>('/api/auth/verify/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
 
+  // Pre-registration email verification (no JWT required)
+  preRegisterSendCode: (email: string) =>
+    request<{ status: string }>('/api/auth/verify/pre-send', { method: 'POST', body: JSON.stringify({ email }) }),
+
+  preRegisterConfirmCode: (email: string, code: string) =>
+    request<{ status: string }>('/api/auth/verify/pre-confirm', { method: 'POST', body: JSON.stringify({ email, code }) }),
+
   // Content & Library
   getContent: (params?: { search?: string; category?: string; scope?: 'mine' | 'all' }) => {
     const query = new URLSearchParams();

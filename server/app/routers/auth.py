@@ -37,6 +37,12 @@ async def register(req: RegisterRequest):
         "email_verified": False,
     }
 
+    # If the email was pre-verified before registration, mark it immediately
+    pre_record = await db.email_verifications.find_one({"pre_email": email_clean, "pre_verified": True})
+    if pre_record:
+        user_doc["email_verified"] = True
+        await db.email_verifications.delete_one({"pre_email": email_clean})
+
     await db.users.insert_one(user_doc)
 
     return UserResponse(
@@ -44,9 +50,8 @@ async def register(req: RegisterRequest):
         email=email_clean,
         display_name=req.display_name.strip(),
         created_at=now,
-        email_verified=False,
+        email_verified=user_doc["email_verified"],
     )
-
 
 @router.post("/login", response_model=LoginResponse)
 async def login(req: LoginRequest):
