@@ -36,6 +36,8 @@ async def connect_db():
         # 6. Email verifications: TTL on expires_at (auto-delete expired docs), unique user_id
         await db.email_verifications.create_index("user_id", unique=True)
         await db.email_verifications.create_index("expires_at", expireAfterSeconds=0)
+        # 7. Login attempts (_id = email): TTL on expires_at removes old counters
+        await db.login_attempts.create_index("expires_at", expireAfterSeconds=0)
         
         logger.info("MongoDB indexes verified successfully.")
     except Exception as e:

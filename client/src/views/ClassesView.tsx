@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Classroom, ContentItem, Video } from '../types';
-import { api } from '../services/api';
+import { api, isNotFoundError } from '../services/api';
+import { NotFoundView } from './NotFoundView';
 import { useAutoRefresh, keepIfSame } from '../hooks/useAutoRefresh';
 import { ClassHeader } from '../components/classes/ClassHeader';
 import { ClassTabs, ClassTab } from '../components/classes/ClassTabs';
@@ -44,6 +45,8 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
   const [isUpdatingClass, setIsUpdatingClass] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The class in the URL does not exist or the user is not in it.
+  const [notFoundClassId, setNotFoundClassId] = useState<string | null>(null);
 
   const [availableLoaded, setAvailableLoaded] = useState(false);
   const [unavailableItems, setUnavailableItems] = useState<Record<string, ContentItem>>({});
@@ -191,6 +194,10 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       setSelectedClass(details);
     } catch (err: any) {
       console.error('Error fetching class details:', err);
+      if (isNotFoundError(err)) {
+        setNotFoundClassId(classId);
+        return;
+      }
       setNotice({ kind: 'error', text: err?.message || 'לא ניתן לטעון את פרטי הכיתה', anchor: 'class' });
     }
   };
@@ -474,6 +481,8 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
       : []),
   ];
   const currentTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'videos';
+
+  if (classId && notFoundClassId === classId) return <NotFoundView />;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
