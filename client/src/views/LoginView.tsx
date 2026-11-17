@@ -41,7 +41,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       onLoginSuccess(user);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'כתובת אימייל או סיסמה שגויים');
+      setErrorMessage(err?.message || 'אימייל או סיסמה שגויים');
     } finally {
       setIsLoading(false);
     }

@@ -64,6 +64,21 @@ export async function checkServerHealth(): Promise<boolean> {
   return false;
 }
 
+// An error response from the server, with its HTTP status.
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// A detail page asked for an item that does not exist or is not the user's.
+export const isNotFoundError = (err: unknown): boolean =>
+  err instanceof ApiError && (err.status === 404 || err.status === 422);
+
+const PUBLIC_AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register'];
+
 // Request helper
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
@@ -84,7 +99,9 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       headers,
     });
 
-    if (res.status === 401) {
+    // Expired login: only when a token was sent and rejected on a protected route.
+    // Login and registration errors (wrong password, lockout) keep their own message.
+    if (res.status === 401 && token && !PUBLIC_AUTH_ENDPOINTS.includes(endpoint)) {
       removeStoredToken();
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
       throw new Error('פג תוקף ההתחברות או שהאסימון שגוי. אנא התחבר מחדש.');
@@ -98,7 +115,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
     if (!res.ok) {
       const msg = data.message || data.detail?.message || 'אירעה שגיאה בבקשה';
-      throw new Error(msg);
+      throw new ApiError(msg, res.status);
     }
 
     return data as T;

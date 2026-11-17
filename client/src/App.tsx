@@ -9,7 +9,7 @@ import {
   useParams,
 } from 'react-router-dom';
 import { User, ContentItem } from './types';
-import { api, getStoredToken, removeStoredToken, setStoredUser } from './services/api';
+import { api, getStoredToken, isNotFoundError, removeStoredToken, setStoredUser } from './services/api';
 import { Navbar } from './components/Navbar';
 import { VerificationBanner } from './components/VerificationBanner';
 import { VerificationModal } from './components/VerificationModal';
@@ -21,6 +21,7 @@ import { WatchView } from './views/WatchView';
 import { HistoryView } from './views/HistoryView';
 import { ClassesView } from './views/ClassesView';
 import { ProfileModal } from './views/ProfileModal';
+import { NotFoundView, useTrackPreviousPath } from './views/NotFoundView';
 
 interface AppProps {
   currentUser: User;
@@ -136,6 +137,7 @@ function WatchRoute() {
   const navigate = useNavigate();
   const [contentItem, setContentItem] = useState<ContentItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const routeItem = (location.state as WatchRouteState | null)?.item;
 
   useEffect(() => {
@@ -151,6 +153,7 @@ function WatchRoute() {
 
     setContentItem(null);
     setError(null);
+    setNotFound(false);
     if (!contentId) {
       setError('לא צוין סרטון לצפייה');
       return () => {
@@ -163,13 +166,17 @@ function WatchRoute() {
         if (active) setContentItem(item);
       })
       .catch((err: Error) => {
-        if (active) setError(err.message || 'לא ניתן לטעון את הסרטון');
+        if (!active) return;
+        if (isNotFoundError(err)) setNotFound(true);
+        else setError(err.message || 'לא ניתן לטעון את הסרטון');
       });
 
     return () => {
       active = false;
     };
   }, [contentId, routeItem]);
+
+  if (notFound) return <NotFoundView />;
 
   if (error) {
     return (
@@ -208,6 +215,7 @@ export default function App() {
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
+  useTrackPreviousPath();
 
   useEffect(() => {
     let active = true;
@@ -313,7 +321,23 @@ export default function App() {
           <Route path="watch/:contentId" element={<WatchRoute />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to={currentUser ? '/library' : '/login'} replace />} />
+      {/* Unknown URL: the not-found page for a signed-in user, the login page otherwise. */}
+      <Route
+        element={
+          currentUser ? (
+            <AppLayout
+              currentUser={currentUser}
+              onLogout={handleLogout}
+              onUserUpdated={setCurrentUser}
+              onAccountDeleted={handleLogout}
+            />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      >
+        <Route path="*" element={<NotFoundView />} />
+      </Route>
     </Routes>
   );
 }

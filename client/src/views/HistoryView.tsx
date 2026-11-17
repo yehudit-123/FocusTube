@@ -5,7 +5,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Session } from '../types';
-import { api } from '../services/api';
+import { api, isNotFoundError } from '../services/api';
+import { NotFoundView } from './NotFoundView';
 import { SessionChart } from '../components/SessionChart';
 import {
   History,
@@ -29,6 +30,8 @@ export const HistoryView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The session in the URL does not exist or is not the user's.
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     fetchSessions();
@@ -62,10 +65,12 @@ export const HistoryView: React.FC = () => {
 
   const loadSessionDetails = async (sessionId: string) => {
     setIsLoadingDetails(true);
+    setNotFound(false);
     try {
       const details = await api.getSession(sessionId);
       setSelectedSession(details);
     } catch (err: any) {
+      if (isNotFoundError(err)) setNotFound(true);
       console.error('Error loading session details:', err);
     } finally {
       setIsLoadingDetails(false);
@@ -86,6 +91,8 @@ export const HistoryView: React.FC = () => {
       return dateStr;
     }
   };
+
+  if (notFound && requestedSessionId) return <NotFoundView />;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
