@@ -47,25 +47,13 @@ def _hash_code(code: str) -> str:
 def _build_email_html(code: str, email: str) -> str:
     return f"""<!DOCTYPE html>
 <html dir="rtl" lang="he">
-<head><meta charset="utf-8"><title>אימות FocusTube</title>
-  <meta name="format-detection" content="telephone=no">
-  <script type="application/ld+json">{
-    "@context": "https://schema.org",
-    "@type": "EmailMessage",
-    "description": "Verification Code",
-    "sender": {
-      "@type": "Organization",
-      "name": "FocusTube"
-    }
-  }
-  </script></head>
+<head><meta charset="utf-8"><title>אימות FocusTube</title></head>
 <body style="font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:40px 20px;text-align:right;direction:rtl">
   <div style="max-width:480px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;border:1px solid #334155">
     <h1 style="font-size:22px;color:#818cf8;margin:0 0 8px">FocusTube — אימות כתובת אימייל</h1>
     <p style="color:#94a3b8;margin:0 0 24px;font-size:14px">הקוד שלהלן תקף ל-10 דקות.</p>
     <div style="background:#0f172a;border-radius:12px;padding:28px;text-align:center;margin-bottom:24px">
-    <p style="font-size:16px;color:#a5b4fc;margin:0 0 10px;font-family:monospace">Your Verification Code is:</p>
-    <span id="verification-code" style="font-size:48px;font-weight:bold;letter-spacing:12px;color:#a5b4fc;font-family:monospace">{code}</span>
+      <span style="font-size:48px;font-weight:bold;letter-spacing:12px;color:#a5b4fc;font-family:monospace">{code}</span>
     </div>
     <p style="color:#94a3b8;font-size:13px;margin:0">
       הקוד נשלח לכתובת <strong style="color:#e2e8f0">{email}</strong>.<br>
@@ -132,7 +120,7 @@ async def send_verification_code(current_user: dict = Depends(get_current_user))
 
 
     try:
-        await send_email(email_address, "קוד האימות שלך ל-FocusTube -Verification Code", html)
+        await send_email(email_address, "קוד האימות שלך ל-FocusTube", html)
     except EmailNotConfigured:
         logger.warning("Email verification requested but no email provider is configured.")
         raise HTTPException(
@@ -164,7 +152,6 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             avatar_url=current_user.get("avatar_url"),
             created_at=current_user["created_at"],
             email_verified=True,
-            has_password=bool(current_user.get("password_hash")),
         )
 
 
@@ -237,5 +224,4 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
         avatar_url=current_user.get("avatar_url"),
         created_at=current_user["created_at"],
         email_verified=True,
-        has_password=bool(current_user.get("password_hash")),
     )
