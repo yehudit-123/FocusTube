@@ -5,8 +5,9 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { User } from '../types';
-import { BookOpen, Video, Users, History, LogOut, Brain, Menu, X } from 'lucide-react';
+import { BookOpen, Video, Users, History, LogOut, Menu, X } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
+import { Logo } from './Logo';
 
 interface NavbarProps {
   user: User;
@@ -15,17 +16,15 @@ interface NavbarProps {
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-    isActive
-      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-      : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+  `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive
+    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
   }`;
 
 const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all ${
-    isActive
-      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-      : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+  `flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all ${isActive
+    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
   }`;
 
 export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile }) => {
@@ -39,9 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile })
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <NavLink to="/library" className="flex items-center gap-3 shrink-0" onClick={closeMobileMenu}>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white">
-              <Brain className="w-6 h-6" />
-            </div>
+            <Logo size={40} className="rounded-xl text-slate-950 shadow-lg shadow-indigo-500/25" />
             <div>
               <span className="text-xl font-bold bg-gradient-to-l from-indigo-400 to-violet-200 bg-clip-text text-transparent">
                 FocusTube

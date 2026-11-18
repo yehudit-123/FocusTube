@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>מדיניות פרטיות - FocusTube</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070913;
+      --surface: #0f1424;
+      --surface-elevated: #141a2e;
+      --border: #1e2640;
+      --border-accent: rgba(99, 102, 241, 0.35);
+      --fg: #f8fafc;
+      --fg-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent-light: #818cf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--fg-secondary);
+      font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header תואם לאתר */
+    header {
+      background-color: rgba(11, 15, 29, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--fg);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      padding-right: 10px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--fg-secondary);
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      transition: all 0.2s ease;
+    }
+
+    nav a:hover {
+      border-color: var(--primary);
+      color: var(--fg);
+      background-color: var(--surface-elevated);
+    }
+
+    nav a.primary-link {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    nav a.primary-link:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* תוכן ראשי */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    .page-header {
+      background: linear-gradient(180deg, var(--surface) 0%, rgba(15, 20, 36, 0.6) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--fg);
+      margin: 0 0 8px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    .intro-text {
+      font-size: 1.02rem;
+      margin-bottom: 24px;
+    }
+
+    .box {
+      background-color: var(--surface);
+      border: 1px solid var(--border-accent);
+      border-right: 4px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin: 24px 0 32px;
+      color: var(--fg);
+    }
+
+    section.policy-section {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--accent-light);
+    }
+
+    p {
+      margin: 0 0 10px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 0;
+      padding-inline-start: 20px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    strong {
+      color: var(--fg);
+      font-weight: 600;
+    }
+
+    main a {
+      color: var(--accent-light);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(129, 140, 248, 0.35);
+      transition: border-color 0.2s;
+    }
+
+    main a:hover {
+      border-bottom-color: var(--accent-light);
+    }
+
+    @media (max-width: 600px) {
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .page-header,
+      section.policy-section {
+        padding: 20px;
+      }
+
+      h1 {
+        font-size: 1.65rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <img src="/focustube-icon.svg" class="brand-icon" alt="" />
+        <span class="brand-name">FocusTube</span>
+        <span class="brand-sub">מיקוד ולמידה</span>
+      </a>
+      <nav>
+        <a href="/terms.html">תנאי שימוש</a>
+        <a href="/" class="primary-link">חזרה ל-FocusTube</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <h1>מדיניות פרטיות</h1>
+      <p class="meta">FocusTube · עודכן לאחרונה: 18.11.2026</p>
+    </div>
+
+    <p class="intro-text">FocusTube היא סביבת למידה שמודדת רמת קשב באמצעות מצלמת הרשת בזמן צפייה בסרטוני YouTube, ושואלת
+      שאלות הבנה כשהקשב יורד. הדף מסביר איזה מידע נאסף, למה, ואילו זכויות יש לך.</p>
+
+    <div class="box">
+      <strong>בקצרה:</strong> הווידאו מהמצלמה לא עוזב את הדפדפן שלך ולא נשמר. לשרת נשלחים רק ציוני קשב מספריים (0 עד 1)
+      ומיקום בסרטון.
+    </div>
+
+    <section class="policy-section">
+      <h2>1. איזה מידע אנחנו אוספים</h2>
+      <ul>
+        <li><strong>פרטי חשבון:</strong> כתובת אימייל, שם תצוגה וסיסמה. הסיסמה נשמרת רק בצורה מוצפנת (hash), ואי אפשר
+          לשחזר אותה.</li>
+        <li><strong>כניסה עם Google (אם נבחרה):</strong> כתובת האימייל והשם מחשבון Google שלך בלבד. איננו מקבלים גישה
+          לסיסמה, לאנשי הקשר, לדואר או לקבצים שלך.</li>
+        <li><strong>נתוני למידה:</strong> סרטונים שהוספת, סשני צפייה, ציוני קשב, מיקומים בסרטון שבהם נמדד הקשב, אירועי
+          עצירה ותשובות לשאלות הבנה.</li>
+        <li><strong>כיתות:</strong> אם הצטרפת לכיתה או יצרת כיתה, נשמרים שם הכיתה, התפקיד (מורה או תלמיד) והסרטונים
+          המשויכים אליה.</li>
+        <li><strong>אימות במייל (אם ביקשת):</strong> קוד אימות זמני, שנשמר בצורה מוצפנת ונמחק אחרי אימות או פקיעת תוקף
+          (10 דקות).</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>2. המצלמה ונקודות הפנים</h2>
+      <ul>
+        <li>המצלמה נדלקת רק לאחר לחיצה שלך על כפתור ייעודי.</li>
+        <li>חילוץ נקודות הפנים והרצת מודל הקשב מתבצעים כולם <strong>בדפדפן שלך</strong>.</li>
+        <li>תמונות, וידאו ונקודות הפנים עצמן <strong>אינם נשלחים לשרת ואינם נשמרים</strong>.</li>
+        <li>לשרת נשלח ציון מספרי בלבד. הציון הוא הערכה סטטיסטית ואינו אבחון.</li>
+        <li>אפשר לסרב להפעלת המצלמה ולהמשיך לצפות בסרטונים ללא מדידה.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>3. למה אנחנו משתמשים במידע</h2>
+      <ul>
+        <li>להפעיל את החשבון ולהציג לך את הספרייה וההיסטוריה שלך.</li>
+        <li>להציג גרפי קשב, לעצור את הסרטון ולשאול שאלות הבנה.</li>
+        <li>להציג למורה, בכיתה שבה הצטרפת, את ציוני הקשב וההתקדמות שלך (ראו סעיף 5).</li>
+        <li>לשלוח קוד אימות כשביקשת.</li>
+      </ul>
+      <p style="margin-top: 12px;">איננו מוכרים מידע, איננו משתמשים בו לפרסום, ואיננו מעבירים אותו לצדדים שלישיים למטרות
+        שיווק.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>4. שירותים של צד שלישי</h2>
+      <ul>
+        <li><strong>YouTube:</strong> הסרטונים מוצגים בנגן המוטמע של YouTube, והשימוש בו כפוף למדיניות הפרטיות של
+          Google/YouTube.</li>
+        <li><strong>Google Gemini:</strong> תמלול הסרטון (ולעיתים קישור לסרטון) נשלח לשירות כדי ליצור שאלות הבנה
+          וקטגוריות. לא נשלחים לשירות פרטי חשבון או ציוני קשב.</li>
+        <li><strong>Google Cloud (Cloud Run):</strong> האתר והשרת מתארחים בתשתית של Google Cloud באזור אירופה
+          (europe-west1).</li>
+        <li><strong>שליחת אימייל:</strong> קוד האימות נשלח דרך שירות הדואר של Gmail.</li>
+        <li><strong>Google Sign-In:</strong> לכניסה עם Google, בהתאם למדיניות הפרטיות של Google.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>5. מי רואה את המידע</h2>
+      <ul>
+        <li>המידע האישי שלך מוצג רק לך.</li>
+        <li>אם הצטרפת ככיתה שבה יש מורה, המורה רואה את <strong>ציוני הקשב, ההתקדמות והתשובות שלך בסרטוני הכיתה</strong>,
+          ולא וידאו מהמצלמה.</li>
+        <li>משתמשים אחרים אינם רואים את הנתונים שלך.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>6. אבטחה ושמירת מידע</h2>
+      <ul>
+        <li>הסיסמאות מוצפנות באמצעות bcrypt, והגישה לשרת מתבצעת באמצעות טוקן מוגבל בזמן.</li>
+        <li>התקשורת עם האתר מוצפנת (HTTPS).</li>
+        <li>המידע נשמר כל עוד החשבון קיים. כשמוחקים חשבון, כל הנתונים הקשורים אליו נמחקים.</li>
+        <li>אף מערכת אינה חסינה לחלוטין, אך אנחנו נוקטים אמצעים סבירים להגנה על המידע.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>7. הזכויות שלך</h2>
+      <ul>
+        <li>לעדכן את שם התצוגה ולהחליף סיסמה בחלון הפרופיל.</li>
+        <li>למחוק את החשבון ואת כל הנתונים שלו דרך חלון הפרופיל.</li>
+        <li>לבקש עיון במידע שנשמר עליך או מחיקתו בפנייה אלינו.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>8. ילדים</h2>
+      <p>השירות אינו מיועד לילדים מתחת לגיל 13 ללא פיקוח של הורה או מורה.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>9. שינויים במדיניות</h2>
+      <p>ייתכנו עדכונים במדיניות זו. התאריך בראש הדף מציין את העדכון האחרון.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>10. יצירת קשר</h2>
+      <p>לשאלות בנושא פרטיות: <a href="mailto:focustube.web@gmail.com">focustube.web@gmail.com</a></p>
+    </section>
+  </main>
+
+</body>
+
+</html>

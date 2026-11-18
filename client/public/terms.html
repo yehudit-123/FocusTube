@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>תנאי שימוש - FocusTube</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070913;
+      --surface: #0f1424;
+      --surface-elevated: #141a2e;
+      --border: #1e2640;
+      --border-accent: rgba(99, 102, 241, 0.35);
+      --fg: #f8fafc;
+      --fg-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent-light: #818cf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--fg-secondary);
+      font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header תואם לאתר */
+    header {
+      background-color: rgba(11, 15, 29, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--fg);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      padding-right: 10px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--fg-secondary);
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      transition: all 0.2s ease;
+    }
+
+    nav a:hover {
+      border-color: var(--primary);
+      color: var(--fg);
+      background-color: var(--surface-elevated);
+    }
+
+    nav a.primary-link {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    nav a.primary-link:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* תוכן ראשי */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    .page-header {
+      background: linear-gradient(180deg, var(--surface) 0%, rgba(15, 20, 36, 0.6) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--fg);
+      margin: 0 0 8px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    .intro-text {
+      font-size: 1.02rem;
+      margin-bottom: 24px;
+    }
+
+    .box {
+      background-color: var(--surface);
+      border: 1px solid var(--border-accent);
+      border-right: 4px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin: 24px 0 32px;
+      color: var(--fg);
+    }
+
+    section.policy-section {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--accent-light);
+    }
+
+    p {
+      margin: 0 0 10px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 0;
+      padding-inline-start: 20px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    li::marker {
+      color: var(--primary);
+    }
+
+    main a {
+      color: var(--accent-light);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(129, 140, 248, 0.35);
+      transition: border-color 0.2s;
+    }
+
+    main a:hover {
+      border-bottom-color: var(--accent-light);
+    }
+
+    @media (max-width: 600px) {
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .page-header,
+      section.policy-section {
+        padding: 20px;
+      }
+
+      h1 {
+        font-size: 1.65rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <img src="/focustube-icon.svg" class="brand-icon" alt="" />
+        <span class="brand-name">FocusTube</span>
+        <span class="brand-sub">מיקוד ולמידה</span>
+      </a>
+      <nav>
+        <a href="/privacy.html">מדיניות פרטיות</a>
+        <a href="/" class="primary-link">חזרה ל-FocusTube</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <h1>תנאי שימוש</h1>
+      <p class="meta">FocusTube · עודכן לאחרונה: 18.11.2026</p>
+    </div>
+
+    <p class="intro-text">ברוכה הבאה ל-FocusTube. השימוש באתר מהווה הסכמה לתנאים הבאים. אם אינך מסכימה להם, אנא הימנעי
+      מהשימוש בשירות.</p>
+
+    <div class="box">
+      FocusTube הוא פרויקט לימודי. השירות ניתן כמות שהוא (As Is), ללא התחייבות לזמינות רציפה או לדיוק מלא.
+    </div>
+
+    <section class="policy-section">
+      <h2>1. מה השירות עושה</h2>
+      <p>FocusTube מאפשר לצפות בסרטוני YouTube, למדוד רמת קשב באמצעות מצלמת הרשת (לאחר הסכמה), לעצור את הסרטון בעת ירידה
+        בקשב ולענות על שאלות הבנה שנוצרות באמצעות בינה מלאכותית. השירות כולל גם כיתות, שבהן מורה יכול לעקוב אחרי התקדמות
+        ותלמידים.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>2. חשבון משתמש</h2>
+      <ul>
+        <li>עליך לספק כתובת אימייל תקינה, ולשמור על סודיות הסיסמה.</li>
+        <li>את אחראית לכל פעילות שמתבצעת בחשבון שלך.</li>
+        <li>אימות האימייל הוא אופציונלי ואינו תנאי לשימוש בשירות.</li>
+        <li>אפשר למחוק את החשבון בכל עת דרך חלון הפרופיל.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>3. שימוש מותר ואסור</h2>
+      <ul>
+        <li>מותר להשתמש בשירות למטרות למידה אישית ולימוד בכיתה.</li>
+        <li>אסור לנסות לפרוץ למערכת, לעקוף הגבלות, לפגוע בחשבונות של אחרים או להעמיס על השרת בכוונה.</li>
+        <li>אסור להוסיף תכנים בלתי חוקיים, פוגעניים או שמפרים זכויות יוצרים.</li>
+        <li>אסור להשתמש בציוני הקשב לצורך קבלת החלטות חמורות על אדם.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>4. המצלמה ומדידת הקשב</h2>
+      <ul>
+        <li>המצלמה נדלקת רק בהסכמתך, ועיבוד התמונה מתבצע בדפדפן. לפרטים ראי את <a href="/privacy.html">מדיניות
+            הפרטיות</a>.</li>
+        <li>ציון הקשב הוא הערכה סטטיסטית על חלון של כעשר שניות, ואינו קריאת מחשבות או אבחון. ייתכנו טעויות.</li>
+        <li>בכיתה, מורה רואה ציוני קשב של תלמידים בכיתה שלו. מורים אחראים להשתמש בנתונים באופן הוגן ומכבד.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>5. תכנים ושאלות שנוצרו בבינה מלאכותית</h2>
+      <ul>
+        <li>הסרטונים שייכים ליוצריהם והשימוש בהם כפוף לתנאי YouTube.</li>
+        <li>השאלות והקטגוריות נוצרות אוטומטית על ידי מודל בינה מלאכותית, ועלולות להכיל שגיאות או אי-דיוקים. אין להסתמך
+          עליהן כמקור אקדמי יחיד.</li>
+        <li>ייתכן שסרטון לא יעובד אם אין לו כתוביות, או אם השירות אינו זמין.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>6. הגבלת אחריות</h2>
+      <ul>
+        <li>השירות ניתן ללא אחריות מכל סוג. איננו אחראים לנזק ישיר או עקיף שנגרם משימוש בשירות או מחוסר זמינות שלו.</li>
+        <li>ייתכנו הפסקות שירות, שינויים בתכונות או איבוד נתונים.</li>
+        <li>איננו אחראים לתוכן של אתרי צד שלישי, כולל YouTube.</li>
+      </ul>
+    </section>
+
+    <section class="policy-section">
+      <h2>7. הפסקת שירות</h2>
+      <p>אנחנו רשאים להשעות או לחסום חשבון שמפר את התנאים, ולהפסיק את השירות או חלקים ממנו בכל עת.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>8. שינויים בתנאים</h2>
+      <p>ייתכנו עדכונים בתנאים אלה. המשך שימוש לאחר עדכון מהווה הסכמה לתנאים המעודכנים. התאריך בראש הדף מציין את העדכון
+        האחרון.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>9. דין וסמכות שיפוט</h2>
+      <p>על תנאים אלה יחול הדין הישראלי.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>10. יצירת קשר</h2>
+      <p>לשאלות: <a href="mailto:focustube.web@gmail.com">focustube.web@gmail.com</a></p>
+    </section>
+  </main>
+
+</body>
+
+</html>
