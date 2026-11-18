@@ -4,8 +4,9 @@
 
 import React, { useState } from 'react';
 import { api, setStoredToken, setStoredUser } from '../services/api';
-import { Brain, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { User } from '../types';
+import { Logo } from '../components/Logo';
 
 interface LoginViewProps {
   onLoginSuccess: (user: User) => void;
@@ -48,16 +49,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 relative overflow-hidden">
+    <div className="flex-1 flex items-center justify-center p-4 bg-slate-950 relative overflow-hidden">
       {/* Decorative background glow */}
       <div className="absolute top-1/4 -right-20 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 -left-20 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl backdrop-blur-md relative z-10">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 mx-auto flex items-center justify-center shadow-xl shadow-indigo-600/25 mb-4 text-white">
-            <Brain className="w-8 h-8" />
-          </div>
+          <Logo size={64} className="mx-auto mb-4 rounded-2xl text-slate-950 shadow-xl shadow-indigo-600/25" />
           <h1 className="text-2xl font-black text-white tracking-tight">
             התחברות ל-FocusTube
           </h1>

@@ -6,7 +6,8 @@
 
 import React, { useState } from 'react';
 import { Question } from '../types';
-import { Brain, CheckCircle2, XCircle, RotateCcw, ArrowRight, HelpCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, RotateCcw, ArrowRight, HelpCircle } from 'lucide-react';
+import { Logo } from './Logo';
 
 interface QuestionModalProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
         <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 mx-auto flex items-center justify-center border border-amber-500/20">
-            <Brain className="w-8 h-8" />
+            <Logo size={32} />
           </div>
 
           <div>
@@ -105,7 +106,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
-              <Brain className="w-5 h-5" />
+              <Logo size={24} />
             </div>
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
