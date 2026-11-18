@@ -4,3 +4,11 @@ dist
 *.log
 Dockerfile
 .dockerignore
+public/models/v1.onnx
+public/models/v2.onnx
+public/models/v3.onnx
+public/models/v4.onnx
+public/models/v4_2.onnx
+public/models/v4_3.onnx
+public/models/v4_4.onnx
+public/models/v4_66.onnx

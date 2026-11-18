@@ -6,7 +6,10 @@ import React, { useState } from 'react';
 import { api, setStoredToken, setStoredUser } from '../services/api';
 import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { User } from '../types';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Logo } from '../components/Logo';
+
+
 
 interface LoginViewProps {
   onLoginSuccess: (user: User) => void;
@@ -46,6 +49,26 @@ export const LoginView: React.FC<LoginViewProps> = ({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const authRes = await api.googleLogin(credential);
+      setStoredToken(authRes.access_token);
+      const user = await api.getMe();
+      setStoredUser(user);
+      onLoginSuccess(user);
+    } catch {
+      setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
   };
 
   return (
@@ -120,6 +143,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
             )}
           </button>
         </form>
+
+        <GoogleSignInButton
+          isLoading={isLoading}
+          onCredential={handleGoogleCredential}
+          onError={handleGoogleError}
+        />
 
         <div className="mt-6 pt-6 border-t border-slate-800/80 text-center">
           <p className="text-sm text-slate-400">

@@ -9,9 +9,11 @@ WORKDIR /app
 # The client then calls relative paths (/api/..., /health).
 ARG VITE_API_URL=http://localhost:8000
 ARG VITE_MODEL_VERSION=v4_7
+ARG VITE_GOOGLE_CLIENT_ID=
 
 ENV VITE_API_URL=${VITE_API_URL}
 ENV VITE_MODEL_VERSION=${VITE_MODEL_VERSION}
+ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 
 # Install dependencies
 COPY package.json package-lock.json* ./

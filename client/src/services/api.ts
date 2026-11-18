@@ -77,7 +77,7 @@ export class ApiError extends Error {
 export const isNotFoundError = (err: unknown): boolean =>
   err instanceof ApiError && (err.status === 404 || err.status === 422);
 
-const PUBLIC_AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register'];
+const PUBLIC_AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/google'];
 
 // Request helper
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -151,6 +151,12 @@ export const api = {
     request<{ access_token: string; token_type: string; expires_in: number }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+
+  googleLogin: (credential: string) =>
+    request<{ access_token: string; token_type: string; expires_in: number }>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
     }),
 
   logout: () =>

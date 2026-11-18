@@ -3,8 +3,19 @@
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, status, Response
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request as GoogleRequest
+from google.oauth2 import id_token
+from starlette.concurrency import run_in_threadpool
+from server.app.config import settings
 from server.app.database import get_db
-from server.app.models.user import RegisterRequest, LoginRequest, LoginResponse, UserResponse
+from server.app.models.user import (
+    RegisterRequest,
+    LoginRequest,
+    GoogleLoginRequest,
+    LoginResponse,
+    UserResponse,
+)
 from server.app.services.auth_service import hash_password, verify_password, create_access_token
 from server.app.services import login_lockout
 
@@ -46,6 +57,7 @@ async def register(req: RegisterRequest):
         display_name=req.display_name.strip(),
         created_at=now,
         email_verified=False,
+        has_password=True,
     )
 
 
@@ -85,6 +97,66 @@ async def login(req: LoginRequest):
         access_token=token,
         token_type="bearer",
         expires_in=86400
+    )
+
+
+@router.post("/google", response_model=LoginResponse)
+async def google_login(req: GoogleLoginRequest):
+    if not settings.GOOGLE_CLIENT_ID.strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"message": "הכניסה עם Google אינה זמינה"},
+        )
+
+    try:
+        token_info = await run_in_threadpool(
+            id_token.verify_oauth2_token,
+            req.credential,
+            GoogleRequest(),
+            settings.GOOGLE_CLIENT_ID,
+        )
+    except (ValueError, GoogleAuthError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"message": "ההתחברות עם Google נכשלה, נסי שוב"},
+        )
+
+    email = token_info.get("email")
+    if token_info.get("email_verified") is not True or not isinstance(email, str) or not email.strip():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"message": "כתובת האימייל בחשבון Google אינה מאומתת"},
+        )
+
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail={"message": "שירות מסד הנתונים אינו זמין"})
+
+    email_clean = email.strip().lower()
+    user = await db.users.find_one({"email": email_clean})
+    if user:
+        if not user.get("email_verified", False):
+            await db.users.update_one({"id": user["id"]}, {"$set": {"email_verified": True}})
+    else:
+        user_id = str(uuid.uuid4())
+        display_name = token_info.get("name")
+        if not isinstance(display_name, str) or not display_name.strip():
+            display_name = email_clean.split("@", 1)[0]
+        user = {
+            "id": user_id,
+            "email": email_clean,
+            "password_hash": None,
+            "display_name": display_name.strip(),
+            "created_at": datetime.now(timezone.utc),
+            "email_verified": True,
+        }
+        await db.users.insert_one(user)
+
+    token = create_access_token({"sub": user["id"], "email": email_clean})
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_in=86400,
     )
 
 

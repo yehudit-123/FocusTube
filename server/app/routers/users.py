@@ -21,6 +21,7 @@ async def get_my_profile(current_user: dict = Depends(get_current_user)):
         avatar_url=current_user.get("avatar_url"),
         created_at=current_user["created_at"],
         email_verified=current_user.get("email_verified", False),
+        has_password=bool(current_user.get("password_hash")),
     )
 
 
@@ -42,6 +43,7 @@ async def update_my_profile(req: UpdateUserRequest, current_user: dict = Depends
         avatar_url=current_user.get("avatar_url"),
         created_at=current_user["created_at"],
         email_verified=current_user.get("email_verified", False),
+        has_password=bool(current_user.get("password_hash")),
     )
 
 
@@ -77,6 +79,7 @@ async def upload_avatar(
         avatar_url=avatar_url,
         created_at=current_user["created_at"],
         email_verified=current_user.get("email_verified", False),
+        has_password=bool(current_user.get("password_hash")),
     )
 
 
@@ -93,13 +96,15 @@ async def delete_avatar(current_user: dict = Depends(get_current_user)):
         avatar_url=None,
         created_at=current_user["created_at"],
         email_verified=current_user.get("email_verified", False),
+        has_password=bool(current_user.get("password_hash")),
     )
 
 
 @router.post("/me/change-password")
 async def change_password(req: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
     db = get_db()
-    if not verify_password(req.current_password, current_user.get("password_hash", "")):
+    current_password_hash = current_user.get("password_hash")
+    if current_password_hash and not verify_password(req.current_password or "", current_password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": "הסיסמה הנוכחית שהוזנה אינה נכונה"}

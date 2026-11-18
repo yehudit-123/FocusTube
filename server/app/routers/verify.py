@@ -1,8 +1,10 @@
 """Email verification endpoints.
 
+
 POST /api/auth/verify/send    — sends a 6-digit code (requires login)
 POST /api/auth/verify/confirm — checks the code, marks the user as verified (requires login)
 """
+
 
 import hashlib
 import hmac
@@ -10,7 +12,9 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
+
 from fastapi import APIRouter, Depends, HTTPException, status
+
 
 from server.app.database import get_db
 from server.app.models.user import UserResponse
@@ -18,9 +22,12 @@ from server.app.models.verification import VerifyCodeRequest
 from server.app.services.auth_service import get_current_user
 from server.app.services.email_service import EmailNotConfigured, send_email
 
+
 logger = logging.getLogger(__name__)
 
+
 router = APIRouter(prefix="/api/auth/verify", tags=["verification"])
+
 
 CODE_TTL_SECONDS = 600          # 10 minutes
 COOLDOWN_SECONDS = 60           # 60 seconds between sends
@@ -28,9 +35,13 @@ MAX_ATTEMPTS = 5
 SALT = b"focustube-email-verify-v1"
 
 
+
+
 def _hash_code(code: str) -> str:
     """HMAC-SHA256 of the code with a static salt stored as hex."""
     return hmac.new(SALT, code.encode(), hashlib.sha256).hexdigest()
+
+
 
 
 def _build_email_html(code: str, email: str) -> str:
@@ -65,14 +76,18 @@ def _build_email_html(code: str, email: str) -> str:
 </html>"""
 
 
+
+
 @router.post("/send")
 async def send_verification_code(current_user: dict = Depends(get_current_user)):
     """Send a 6-digit verification code to the user's email address."""
     if current_user.get("email_verified", False):
         return {"status": "already_verified"}
 
+
     db = get_db()
     now = datetime.now(timezone.utc)
+
 
     # Cooldown: check last_sent_at
     existing = await db.email_verifications.find_one({"user_id": current_user["id"]})
@@ -90,10 +105,12 @@ async def send_verification_code(current_user: dict = Depends(get_current_user))
                     detail={"message": f"יש להמתין עוד {remaining} שניות לפני שליחה חוזרת"}
                 )
 
+
     # Generate code and store its hash only
     code = str(secrets.randbelow(10 ** 6)).zfill(6)
     code_hash = _hash_code(code)
     expires_at = now + timedelta(seconds=CODE_TTL_SECONDS)
+
 
     await db.email_verifications.update_one(
         {"user_id": current_user["id"]},
@@ -108,9 +125,11 @@ async def send_verification_code(current_user: dict = Depends(get_current_user))
         upsert=True,
     )
 
+
     # Send — never reveal the code in logs
     email_address = current_user["email"]
     html = _build_email_html(code, email_address)
+
 
     try:
         await send_email(email_address, "קוד האימות שלך ל-FocusTube -Verification Code", html)
@@ -127,7 +146,10 @@ async def send_verification_code(current_user: dict = Depends(get_current_user))
             detail={"message": "שירות האימות אינו זמין כרגע"}
         )
 
+
     return {"status": "sent"}
+
+
 
 
 @router.post("/confirm", response_model=UserResponse)
@@ -142,10 +164,13 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             avatar_url=current_user.get("avatar_url"),
             created_at=current_user["created_at"],
             email_verified=True,
+            has_password=bool(current_user.get("password_hash")),
         )
+
 
     db = get_db()
     now = datetime.now(timezone.utc)
+
 
     record = await db.email_verifications.find_one({"user_id": current_user["id"]})
     if not record:
@@ -153,6 +178,7 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": "לא נמצא קוד אימות. שלח קוד חדש."}
         )
+
 
     # Check expiry
     expires_at = record["expires_at"]
@@ -165,6 +191,7 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             detail={"message": "פג תוקף הקוד. שלח קוד חדש."}
         )
 
+
     # Increment attempts first (prevents time-of-check/time-of-use)
     attempts = record.get("attempts", 0) + 1
     if attempts > MAX_ATTEMPTS:
@@ -174,10 +201,12 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             detail={"message": "חרגת ממספר הניסיונות המותר. שלח קוד חדש."}
         )
 
+
     await db.email_verifications.update_one(
         {"user_id": current_user["id"]},
         {"$set": {"attempts": attempts}}
     )
+
 
     # Constant-time comparison
     expected_hash = record["code_hash"]
@@ -195,9 +224,11 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
             detail={"message": f"קוד שגוי. נותרו {remaining} ניסיונות."}
         )
 
+
     # Success
     await db.users.update_one({"id": current_user["id"]}, {"$set": {"email_verified": True}})
     await db.email_verifications.delete_one({"user_id": current_user["id"]})
+
 
     return UserResponse(
         id=current_user["id"],
@@ -206,4 +237,5 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
         avatar_url=current_user.get("avatar_url"),
         created_at=current_user["created_at"],
         email_verified=True,
+        has_password=bool(current_user.get("password_hash")),
     )

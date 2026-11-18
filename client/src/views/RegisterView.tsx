@@ -10,6 +10,7 @@ import { api, setStoredToken, setStoredUser } from '../services/api';
 import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { User } from '../types';
 import { PostRegisterVerifyPrompt } from '../components/PostRegisterVerifyPrompt';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Logo } from '../components/Logo';
 
 interface RegisterViewProps {
@@ -72,6 +73,26 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const authRes = await api.googleLogin(credential);
+      setStoredToken(authRes.access_token);
+      const user = await api.getMe();
+      setStoredUser(user);
+      onRegisterSuccess(user);
+    } catch {
+      setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
   };
 
   // User finished the prompt (verified or skipped)
@@ -177,6 +198,12 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
               )}
             </button>
           </form>
+
+          <GoogleSignInButton
+            isLoading={isLoading}
+            onCredential={handleGoogleCredential}
+            onError={handleGoogleError}
+          />
 
           <div className="mt-6 pt-6 border-t border-slate-800/80 text-center">
             <p className="text-sm text-slate-400">
