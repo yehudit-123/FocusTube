@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     MONGO_URL: str = "mongodb://mongo:27017/FocusTube"
     SECRET_JWT: str = ""
+    GOOGLE_CLIENT_ID: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"
     JWT_EXPIRATION_SECONDS: int = 86400  # 24 hours
     # "studio" = Gemini Developer API with GEMINI_API_KEY; "vertex" = Vertex AI with

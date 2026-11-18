@@ -9,6 +9,7 @@ export interface User {
   avatar_url?: string | null;
   created_at: string;
   email_verified?: boolean;
+  has_password?: boolean;
 }
 
 export interface Question {

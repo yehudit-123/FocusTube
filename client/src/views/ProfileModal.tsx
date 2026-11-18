@@ -68,7 +68,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPassword || !newPassword) return;
+    if ((user.has_password !== false && !currentPassword) || !newPassword) return;
 
     if (newPassword.length < 8) {
       setPwdError('סיסמה חדשה חייבת להכיל לפחות 8 תווים');
@@ -90,7 +90,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setPwdError(null);
 
     try {
-      await api.changePassword({ current_password: currentPassword, new_password: newPassword });
+      await api.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      const updatedUser = { ...user, has_password: true };
+      setStoredUser(updatedUser);
+      onUserUpdated(updatedUser);
       setPwdSuccess('הסיסמה שונתה בהצלחה');
       setCurrentPassword('');
       setNewPassword('');
@@ -260,14 +266,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <span>שינוי סיסמה</span>
           </h3>
           <div className="space-y-2">
-            <input
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="סיסמה נוכחית"
-              dir="ltr"
-              className="w-full px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm text-left focus:outline-none focus:border-indigo-500"
-            />
+            {user.has_password !== false && (
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="סיסמה נוכחית"
+                dir="ltr"
+                className="w-full px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm text-left focus:outline-none focus:border-indigo-500"
+              />
+            )}
             <input
               type="password"
               value={newPassword}

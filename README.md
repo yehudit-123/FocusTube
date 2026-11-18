@@ -42,12 +42,22 @@ The project uses `.env` (configured locally) and `.env.example`:
 | `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `VITE_API_URL` | Server API URL accessible by the browser | `http://localhost:8000` |
 | `VITE_MODEL_VERSION` | Selected ONNX attention model file | `v4_7` |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web client ID used by the server | `` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Web client ID baked into the client build | `` |
 | `SMTP_HOST` | SMTP server hostname | `smtp.gmail.com` |
 | `SMTP_PORT` | SMTP server port (STARTTLS) | `587` |
 | `SMTP_USER` | Gmail address used to send verification codes | `` |
 | `SMTP_PASSWORD` | Gmail App Password (not your account password) | `` |
 | `EMAIL_FROM` | "From" address in sent emails (defaults to `SMTP_USER`) | `` |
 | `RESEND_API_KEY` | Optional Resend API key (fallback if SMTP not configured) | `` |
+
+---
+
+## 🔑 Google Sign-In (Optional)
+
+To enable Google sign-in, create an OAuth 2.0 Client ID of type **Web application** in the Google Cloud Console. Add each app URL to **Authorized JavaScript origins** (for local development, `http://localhost:3000`; also add the deployed app's origin, without a path). Set the same client ID in `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`, then rebuild the client and restart the server.
+
+Both variables may remain empty; FocusTube continues to work with email and password, and optional email-code verification, without Google sign-in.
 
 ---
 

@@ -31,6 +31,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(..., min_length=1)
+
+
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -44,6 +48,7 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     created_at: datetime
     email_verified: bool = False
+    has_password: bool = True
 
 
 class UpdateUserRequest(BaseModel):
@@ -51,7 +56,7 @@ class UpdateUserRequest(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str
+    current_password: Optional[str] = None
     new_password: str = Field(..., min_length=8)
 
     @field_validator("new_password")

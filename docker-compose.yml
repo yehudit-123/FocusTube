@@ -1,3 +1,4 @@
+
 services:
   mongo:
     image: mongo:7.0
@@ -20,13 +21,14 @@ services:
     env_file:
       - .env
     environment:
-      - MONGO_URL=mongodb://mongo:27017/FocusTube
-      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
-      - SMTP_PORT=${SMTP_PORT:-587}
-      - SMTP_USER=${SMTP_USER:-}
-      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
-      - EMAIL_FROM=${EMAIL_FROM:-}
-      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      MONGO_URL: mongodb://mongo:27017/FocusTube
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       mongo:
         condition: service_healthy
@@ -39,7 +41,13 @@ services:
       retries: 3
 
   client:
-    image: yehudit3613/focustube-client:1.2
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_MODEL_VERSION: v4_7
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     ports:
       - "3000:3000"
