@@ -1,8 +1,10 @@
 """User profile endpoints."""
 
 import base64
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, UploadFile, File
 from server.app.database import get_db
+from server.app.services.email_service import send_email_best_effort
+from server.app.services.notification_emails import build_account_deleted_email
 from server.app.models.user import UserResponse, UpdateUserRequest, ChangePasswordRequest
 from server.app.services.auth_service import get_current_user, hash_password, verify_password
 
@@ -116,15 +118,23 @@ async def change_password(req: ChangePasswordRequest, current_user: dict = Depen
 
 
 @router.delete("/me")
-async def delete_my_account(current_user: dict = Depends(get_current_user)):
+async def delete_my_account(background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     db = get_db()
     user_id = current_user["id"]
-    
+    # Captured before the data is deleted; the email is only sent to verified addresses.
+    email = current_user.get("email")
+    display_name = current_user.get("display_name")
+    was_verified = current_user.get("email_verified", False) is True
+
     # Delete user's data across collections
     await db.users.delete_one({"id": user_id})
     await db.content.delete_many({"user_id": user_id})
     await db.sessions.delete_many({"user_id": user_id})
     await db.classes.delete_many({"owner_id": user_id})
     await db.classes.update_many({}, {"$pull": {"member_ids": user_id}})
+
+    if was_verified and email:
+        subject, html = build_account_deleted_email(display_name, email)
+        background_tasks.add_task(send_email_best_effort, email, subject, html)
 
     return {"message": "החשבון וכל הנתונים המשויכים נמחקו לצמיתות"}

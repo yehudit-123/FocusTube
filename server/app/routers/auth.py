@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException, status, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status, Response
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2 import id_token
@@ -18,6 +18,8 @@ from server.app.models.user import (
 )
 from server.app.services.auth_service import hash_password, verify_password, create_access_token
 from server.app.services import login_lockout
+from server.app.services.email_service import send_email_best_effort
+from server.app.services.notification_emails import build_welcome_email
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -101,7 +103,7 @@ async def login(req: LoginRequest):
 
 
 @router.post("/google", response_model=LoginResponse)
-async def google_login(req: GoogleLoginRequest):
+async def google_login(req: GoogleLoginRequest, background_tasks: BackgroundTasks):
     if not settings.GOOGLE_CLIENT_ID.strip():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -134,9 +136,15 @@ async def google_login(req: GoogleLoginRequest):
 
     email_clean = email.strip().lower()
     user = await db.users.find_one({"email": email_clean})
+    send_welcome = False
     if user:
         if not user.get("email_verified", False):
-            await db.users.update_one({"id": user["id"]}, {"$set": {"email_verified": True}})
+            # The filter makes only the request that actually flips the flag send the welcome email.
+            result = await db.users.update_one(
+                {"id": user["id"], "email_verified": {"$ne": True}},
+                {"$set": {"email_verified": True}},
+            )
+            send_welcome = getattr(result, "modified_count", 0) == 1
     else:
         user_id = str(uuid.uuid4())
         display_name = token_info.get("name")
@@ -151,6 +159,11 @@ async def google_login(req: GoogleLoginRequest):
             "email_verified": True,
         }
         await db.users.insert_one(user)
+        send_welcome = True
+
+    if send_welcome:
+        subject, html = build_welcome_email(user.get("display_name"), email_clean)
+        background_tasks.add_task(send_email_best_effort, email_clean, subject, html)
 
     token = create_access_token({"sub": user["id"], "email": email_clean})
     return LoginResponse(

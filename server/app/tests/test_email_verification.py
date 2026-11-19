@@ -98,6 +98,8 @@ def _make_client(current_user: dict, find_one_return=None, email_send_side_effec
     with (
         patch("server.app.routers.verify.get_db", return_value=db_mock),
         patch("server.app.routers.verify.send_email", new=email_mock),
+        # Never send real email from unit tests (.env may hold real SMTP credentials).
+        patch("server.app.routers.verify.send_email_best_effort", new=AsyncMock(return_value=True)),
     ):
         app.include_router(verify_module.router)
         yield TestClient(app), db_mock

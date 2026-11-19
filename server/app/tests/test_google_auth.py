@@ -30,6 +30,8 @@ def _make_client(*, client_id="google-client-id", token_info=None, verify_error=
         patch.object(auth_module, "get_db", return_value=db_mock),
         patch.object(auth_module.id_token, "verify_oauth2_token", new=verify_mock),
         patch.object(auth_module, "create_access_token", return_value="signed-token") as token_mock,
+        # Never send real email from unit tests (.env may hold real SMTP credentials).
+        patch.object(auth_module, "send_email_best_effort", new=AsyncMock(return_value=True)),
     ):
         app.include_router(auth_module.router)
         yield TestClient(app), db_mock, verify_mock, token_mock
@@ -116,7 +118,7 @@ class TestGoogleLogin(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         db.users.insert_one.assert_not_awaited()
         db.users.update_one.assert_awaited_once_with(
-            {"id": "existing-user"},
+            {"id": "existing-user", "email_verified": {"$ne": True}},
             {"$set": {"email_verified": True}},
         )
         token_mock.assert_called_once_with({
