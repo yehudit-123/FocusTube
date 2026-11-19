@@ -187,7 +187,7 @@ python3 -m unittest server/app/tests/test_segmentation.py
 2. **JWT Authentication & Token Lifecycle**:
    - Authentication is handled via stateless JSON Web Tokens (JWT) signed with HMAC-SHA256 (`HS256`) using `SECRET_JWT`.
    - Tokens carry an explicit expiration time of 24 hours (`expires_in = 86400` seconds).
-   - Protected endpoints require `Authorization: Bearer <token>` and return `401 Unauthorized` on missing, expired, or tampered tokens.
+   - Protected endpoints require `Authorization: Bearer <token>` and return `401 Unauthorized` on missing, expired, or tampered tokens. The shared library can be read without a token; invalid supplied tokens are still rejected.
    - The React client securely handles token state and automatically redirects unauthorized requests to the login screen.
 
 3. **Secret Isolation & Zero Client Exposure**:
@@ -196,8 +196,9 @@ python3 -m unittest server/app/tests/test_segmentation.py
    - If `GEMINI_API_KEY` is missing or invalid, the server emits a single sanitized warning without revealing key contents, and gracefully flags videos as `questions_failed` with specific error codes rather than crashing.
 
 4. **Multi-Tenant Data Isolation (Zero Resource Leakage)**:
-   - Data access across all resources (content items, sessions, readings, pause events, and classes) enforces strict ownership validation (`user_id == current_user.id`).
-   - Attempting to access or mutate another user's resource results in an immediate `404 Not Found` with the generic response `{"message": "לא נמצא"}`, preventing resource enumeration or metadata leakage.
+   - User-specific content items, sessions, readings, pause events, and classes enforce strict ownership validation (`user_id == current_user.id`).
+   - The shared video library is public and read-only for guests; anonymous responses use synthetic library IDs and do not expose user-specific links or admin-only attribution.
+   - Attempting to access or mutate another user's private resource results in an immediate `404 Not Found` with the generic response `{"message": "לא נמצא"}`, preventing resource enumeration or metadata leakage.
 
 5. **Camera Stream Privacy**:
    - Face landmark extraction and concentration inferences occur entirely client-side inside the user's browser (WASM).

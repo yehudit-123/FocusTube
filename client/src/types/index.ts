@@ -45,7 +45,7 @@ export interface Video {
 
 export interface ContentItem {
   id: string;
-  user_id: string;
+  user_id: string | null;
   video_id: string;
   video: Video;
   created_at: string;

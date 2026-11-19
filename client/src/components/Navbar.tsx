@@ -10,9 +10,11 @@ import { UserAvatar } from './UserAvatar';
 import { Logo } from './Logo';
 
 interface NavbarProps {
-  user: User;
+  user: User | null;
   onLogout: () => void;
   onOpenProfile: () => void;
+  onLogin: () => void;
+  onRegister: () => void;
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -27,7 +29,13 @@ const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
     : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
   }`;
 
-export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  user,
+  onLogout,
+  onOpenProfile,
+  onLogin,
+  onRegister,
+}) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -71,47 +79,83 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile })
 
           {/* Desktop User Controls */}
           <div className="hidden md:flex items-center gap-3">
-            <button
-              onClick={onOpenProfile}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
-              title="הגדרות פרופיל משתמש"
-            >
-              <UserAvatar
-                displayName={user.display_name || 'משתמש'}
-                avatarUrl={user.avatar_url}
-                size="w-6 h-6"
-              />
-              <span className="max-w-[120px] truncate font-medium">
-                {user.display_name || 'משתמש'}
-              </span>
-            </button>
+            {user ? (
+              <>
+                <button
+                  onClick={onOpenProfile}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
+                  title="הגדרות פרופיל משתמש"
+                >
+                  <UserAvatar
+                    displayName={user.display_name || 'משתמש'}
+                    avatarUrl={user.avatar_url}
+                    size="w-6 h-6"
+                  />
+                  <span className="max-w-[120px] truncate font-medium">
+                    {user.display_name || 'משתמש'}
+                  </span>
+                </button>
 
-            <button
-              onClick={onLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-rose-300 hover:text-white hover:bg-rose-600/20 border border-rose-500/30 transition-colors"
-              title="התנתק מהחשבון"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">התנתק</span>
-            </button>
+                <button
+                  onClick={onLogout}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-rose-300 hover:text-white hover:bg-rose-600/20 border border-rose-500/30 transition-colors"
+                  title="התנתק מהחשבון"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">התנתק</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={onLogin}
+                  className="px-3 py-1.5 rounded-lg text-sm text-slate-200 hover:text-white border border-slate-700/60 hover:bg-slate-800 transition-colors"
+                >
+                  התחברות
+                </button>
+                <button
+                  onClick={onRegister}
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 transition-colors"
+                >
+                  הרשמה
+                </button>
+              </>
+            )}
           </div>
 
-          {/* Mobile: Profile icon + Hamburger */}
+          {/* Mobile: User controls + Hamburger */}
           <div className="flex md:hidden items-center gap-2">
-            <button
-              onClick={onOpenProfile}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
-              title="פרופיל"
-            >
-              <UserAvatar
-                displayName={user.display_name || 'משתמש'}
-                avatarUrl={user.avatar_url}
-                size="w-6 h-6"
-              />
-              <span className="max-w-[80px] truncate font-medium text-xs">
-                {user.display_name || 'משתמש'}
-              </span>
-            </button>
+            {user ? (
+              <button
+                onClick={onOpenProfile}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors border border-slate-700/60"
+                title="פרופיל"
+              >
+                <UserAvatar
+                  displayName={user.display_name || 'משתמש'}
+                  avatarUrl={user.avatar_url}
+                  size="w-6 h-6"
+                />
+                <span className="max-w-[80px] truncate font-medium text-xs">
+                  {user.display_name || 'משתמש'}
+                </span>
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={onLogin}
+                  className="px-2 py-1.5 rounded-lg text-xs text-slate-200 border border-slate-700/60"
+                >
+                  התחברות
+                </button>
+                <button
+                  onClick={onRegister}
+                  className="px-2 py-1.5 rounded-lg text-xs font-medium text-white bg-indigo-600"
+                >
+                  הרשמה
+                </button>
+              </>
+            )}
             <button
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
@@ -144,15 +188,17 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onOpenProfile })
               <span>היסטוריה</span>
             </NavLink>
 
-            <div className="pt-2 mt-2 border-t border-slate-800">
-              <button
-                onClick={() => { onLogout(); closeMobileMenu(); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-rose-300 hover:text-white hover:bg-rose-600/20 transition-colors"
-              >
-                <LogOut className="w-5 h-5" />
-                <span>התנתק</span>
-              </button>
-            </div>
+            {user && (
+              <div className="pt-2 mt-2 border-t border-slate-800">
+                <button
+                  onClick={() => { onLogout(); closeMobileMenu(); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-rose-300 hover:text-white hover:bg-rose-600/20 transition-colors"
+                >
+                  <LogOut className="w-5 h-5" />
+                  <span>התנתק</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

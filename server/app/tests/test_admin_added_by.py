@@ -67,7 +67,7 @@ def _client(current_user, admin_emails):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     import server.app.routers.content as content_module
-    from server.app.services.auth_service import get_current_user
+    from server.app.services.auth_service import get_current_user, get_optional_current_user
 
     db = MagicMock()
     db.videos.find = MagicMock(return_value=_cursor(VIDEOS))
@@ -81,6 +81,7 @@ def _client(current_user, admin_emails):
         return current_user
 
     app.dependency_overrides[get_current_user] = _current_user
+    app.dependency_overrides[get_optional_current_user] = _current_user
     app.include_router(content_module.router)
     with (
         patch.object(content_module, "get_db", return_value=db),
@@ -165,7 +166,7 @@ class TestFirstAdderStored(unittest.TestCase):
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
         import server.app.routers.content as content_module
-        from server.app.services.auth_service import get_current_user
+        from server.app.services.auth_service import get_current_user, get_optional_current_user
 
         db = MagicMock()
         db.videos.find_one = AsyncMock(return_value=existing_video)
@@ -182,6 +183,7 @@ class TestFirstAdderStored(unittest.TestCase):
             return {"id": "second-user", "email": "b@example.com"}
 
         app.dependency_overrides[get_current_user] = _current_user
+        app.dependency_overrides[get_optional_current_user] = _current_user
         app.include_router(content_module.router)
         with (
             patch.object(content_module, "get_db", return_value=db),

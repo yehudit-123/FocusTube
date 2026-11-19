@@ -10,7 +10,7 @@ from server.app.config import settings
 from server.app.database import get_db
 from server.app.models.content import AddContentRequest, ContentItemResponse
 from server.app.models.video import VideoModel
-from server.app.services.auth_service import get_current_user
+from server.app.services.auth_service import get_current_user, get_optional_current_user
 from server.app.services.youtube_service import extract_youtube_id, fetch_video_metadata
 from server.app.services.video_processor import process_video_background
 from server.app.services.video_lookup import load_video_or_placeholder, recover_stuck_videos
@@ -127,10 +127,15 @@ async def list_user_content(
     search: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     scope: Optional[str] = Query("mine", description="'mine' for user's videos, 'all' for library"),
-    current_user: dict = Depends(get_current_user)
+    current_user: Optional[dict] = Depends(get_optional_current_user)
 ):
     db = get_db()
-    user_id = current_user["id"]
+    user_id = current_user["id"] if current_user else None
+    if scope != "all" and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"message": "לא נמצאה הזדהות חוקית. אנא התחבר מחדש."}
+        )
     await recover_stuck_videos(db)
 
     if scope == "all":
@@ -139,7 +144,7 @@ async def list_user_content(
         all_videos = await all_videos_cursor.to_list(length=200)
         
         # Map user's existing content to associate content_id if exists
-        user_contents = await db.content.find({"user_id": user_id}).to_list(length=500)
+        user_contents = await db.content.find({"user_id": user_id}).to_list(length=500) if user_id else []
         video_to_content_id = {c["video_id"]: c["id"] for c in user_contents}
 
         items = []
@@ -183,7 +188,7 @@ async def list_user_content(
                 continue
         filtered.append(item)
 
-    if scope == "all" and _is_admin(current_user):
+    if scope == "all" and current_user and _is_admin(current_user):
         return await _admin_library_response(db, filtered, {v["id"]: v for v in all_videos})
     return filtered
 
@@ -226,10 +231,10 @@ async def _admin_library_response(db, items: List[ContentItemResponse], videos_b
 @router.get("/{content_id}", response_model=ContentItemResponse)
 async def get_content_item(
     content_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: Optional[dict] = Depends(get_optional_current_user)
 ):
     db = get_db()
-    user_id = current_user["id"]
+    user_id = current_user["id"] if current_user else None
     await recover_stuck_videos(db)
 
     # Check if it's a library synthetic id (lib-<video_id>) or real content_id
@@ -245,6 +250,9 @@ async def get_content_item(
             video=video_model,
             created_at=video_model.created_at
         )
+
+    if current_user is None:
+        raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
 
     content = await db.content.find_one({"id": content_id})
     if not content or content["user_id"] != user_id:

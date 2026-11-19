@@ -12,7 +12,7 @@ class AddContentRequest(BaseModel):
 
 class ContentItemResponse(BaseModel):
     id: str
-    user_id: str
+    user_id: Optional[str] = None
     video_id: str
     video: VideoModel
     created_at: datetime
