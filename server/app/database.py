@@ -38,7 +38,12 @@ async def connect_db():
         await db.email_verifications.create_index("expires_at", expireAfterSeconds=0)
         # 7. Login attempts (_id = email): TTL on expires_at removes old counters
         await db.login_attempts.create_index("expires_at", expireAfterSeconds=0)
-        
+        # 8. Password reset tokens (_id = user_id, one active token per user): unique token_hash, TTL
+        await db.password_reset_tokens.create_index("token_hash", unique=True)
+        await db.password_reset_tokens.create_index("expires_at", expireAfterSeconds=0)
+        # 9. Password reset requests (_id = SHA-256 of the email): 1-hour rate limit, TTL
+        await db.password_reset_requests.create_index("expires_at", expireAfterSeconds=0)
+
         logger.info("MongoDB indexes verified successfully.")
     except Exception as e:
         logger.warning(f"Could not connect to MongoDB on startup ({e}). App will retry when requests arrive.")

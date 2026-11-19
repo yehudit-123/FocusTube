@@ -14,11 +14,13 @@ import { Logo } from '../components/Logo';
 interface LoginViewProps {
   onLoginSuccess: (user: User) => void;
   onNavigateToRegister: () => void;
+  onNavigateToForgotPassword: () => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
   onLoginSuccess,
   onNavigateToRegister,
+  onNavigateToForgotPassword,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -126,6 +128,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
               dir="ltr"
               className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-left"
             />
+            <div className="mt-1.5 text-left">
+              <button
+                type="button"
+                onClick={onNavigateToForgotPassword}
+                className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              >
+                שכחתי סיסמה
+              </button>
+            </div>
           </div>
 
           <button

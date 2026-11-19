@@ -39,6 +39,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [nameError, setNameError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
   const [pwdError, setPwdError] = useState<string | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -104,6 +107,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       setPwdError(err?.message || 'שגיאה בשינוי הסיסמה');
     } finally {
       setIsLoadingPwd(false);
+    }
+  };
+
+  // Verified accounts change (or set) the password through an emailed link.
+  const handleSendResetLink = async () => {
+    setIsSendingReset(true);
+    setResetSuccess(null);
+    setResetError(null);
+    try {
+      await api.requestPasswordReset(user.email);
+      setResetSuccess(
+        `קישור נשלח לכתובת ${user.email} והוא תקף ל-30 דקות. ניתן לבקש קישור אחד בשעה, ולכן אם כבר נשלח קישור בשעה האחרונה, לא יישלח קישור נוסף.`
+      );
+    } catch (err: any) {
+      setResetError(err?.message || 'שירות איפוס הסיסמה אינו זמין כרגע');
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -259,7 +279,30 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {nameError && <p className="text-xs text-rose-400">{nameError}</p>}
         </form>
 
-        {/* 2. Change Password */}
+        {/* 2. Change Password: verified email -> link by email; otherwise the form below */}
+        {user.email_verified ? (
+          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Key className="w-4 h-4 text-indigo-400" />
+              <span>{user.has_password === false ? 'הגדרת סיסמה' : 'שינוי סיסמה'}</span>
+            </h3>
+            <p className="text-xs text-slate-400">
+              קישור לבחירת סיסמה חדשה יישלח לכתובת האימייל המאומתת של החשבון.
+            </p>
+            <button
+              type="button"
+              onClick={handleSendResetLink}
+              disabled={isSendingReset}
+              className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-sm font-medium transition-colors disabled:opacity-60"
+            >
+              {isSendingReset
+                ? 'שולח קישור...'
+                : user.has_password === false ? 'הגדרת סיסמה' : 'שליחת קישור לאיפוס סיסמה'}
+            </button>
+            {resetSuccess && <p role="status" className="text-xs text-emerald-400">{resetSuccess}</p>}
+            {resetError && <p role="alert" className="text-xs text-rose-400">{resetError}</p>}
+          </div>
+        ) : (
         <form onSubmit={handleChangePassword} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Key className="w-4 h-4 text-indigo-400" />
@@ -295,6 +338,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {pwdSuccess && <p className="text-xs text-emerald-400">{pwdSuccess}</p>}
           {pwdError && <p className="text-xs text-rose-400">{pwdError}</p>}
         </form>
+        )}
 
         {/* 3. Delete Account with Confirmation */}
         <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-900/40 space-y-3">
