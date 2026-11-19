@@ -13,14 +13,15 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
 
 from server.app.database import get_db
 from server.app.models.user import UserResponse
 from server.app.models.verification import VerifyCodeRequest
 from server.app.services.auth_service import get_current_user
-from server.app.services.email_service import EmailNotConfigured, send_email
+from server.app.services.email_service import EmailNotConfigured, send_email, send_email_best_effort
+from server.app.services.notification_emails import build_welcome_email
 from server.app.services.email_templates import email_strong, render_email_layout
 
 
@@ -136,7 +137,11 @@ async def send_verification_code(current_user: dict = Depends(get_current_user))
 
 
 @router.post("/confirm", response_model=UserResponse)
-async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict = Depends(get_current_user)):
+async def confirm_verification_code(
+    req: VerifyCodeRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
     """Confirm the 6-digit code and mark the user as verified."""
     if current_user.get("email_verified", False):
         # Already verified — return current user object
@@ -207,9 +212,15 @@ async def confirm_verification_code(req: VerifyCodeRequest, current_user: dict =
         )
 
 
-    # Success
-    await db.users.update_one({"id": current_user["id"]}, {"$set": {"email_verified": True}})
+    # Success. The filter makes only the request that actually flips the flag send the welcome email.
+    result = await db.users.update_one(
+        {"id": current_user["id"], "email_verified": {"$ne": True}},
+        {"$set": {"email_verified": True}},
+    )
     await db.email_verifications.delete_one({"user_id": current_user["id"]})
+    if getattr(result, "modified_count", 0) == 1:
+        subject, html = build_welcome_email(current_user.get("display_name"), current_user["email"])
+        background_tasks.add_task(send_email_best_effort, current_user["email"], subject, html)
 
 
     return UserResponse(
