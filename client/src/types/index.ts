@@ -50,6 +50,10 @@ export interface ContentItem {
   video: Video;
   created_at: string;
   already_exists?: boolean;
+  // Main library, admins only: present only when the server sends them.
+  added_by_email?: string | null;
+  added_by_deleted?: boolean;
+  added_at?: string | null;
 }
 
 export interface SessionReading {

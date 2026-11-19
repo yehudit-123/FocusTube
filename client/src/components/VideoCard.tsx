@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Video, ContentItem } from '../types';
 import { Play, RotateCw, Trash2, Clock, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
 import { api, getHebrewFailureReason } from '../services/api';
+import { AddedByDetails } from './AddedByDetails';
 
 interface VideoCardProps {
   contentItem: ContentItem;
@@ -370,6 +371,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             </div>
           )}
         </div>
+
+        {/* Admins only (main library): who added this video and when */}
+        <AddedByDetails contentItem={contentItem} />
       </div>
     </div>
   );
