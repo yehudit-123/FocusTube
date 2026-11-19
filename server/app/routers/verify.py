@@ -21,6 +21,7 @@ from server.app.models.user import UserResponse
 from server.app.models.verification import VerifyCodeRequest
 from server.app.services.auth_service import get_current_user
 from server.app.services.email_service import EmailNotConfigured, send_email
+from server.app.services.email_templates import email_strong, render_email_layout
 
 
 logger = logging.getLogger(__name__)
@@ -45,23 +46,17 @@ def _hash_code(code: str) -> str:
 
 
 def _build_email_html(code: str, email: str) -> str:
-    return f"""<!DOCTYPE html>
-<html dir="rtl" lang="he">
-<head><meta charset="utf-8"><title>אימות FocusTube</title></head>
-<body style="font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:40px 20px;text-align:right;direction:rtl">
-  <div style="max-width:480px;margin:0 auto;background:#1e293b;border-radius:16px;padding:32px;border:1px solid #334155">
-    <h1 style="font-size:22px;color:#818cf8;margin:0 0 8px">FocusTube — אימות כתובת אימייל</h1>
-    <p style="color:#94a3b8;margin:0 0 24px;font-size:14px">הקוד שלהלן תקף ל-10 דקות.</p>
-    <div style="background:#0f172a;border-radius:12px;padding:28px;text-align:center;margin-bottom:24px">
-      <span style="font-size:48px;font-weight:bold;letter-spacing:12px;color:#a5b4fc;font-family:monospace">{code}</span>
-    </div>
-    <p style="color:#94a3b8;font-size:13px;margin:0">
-      הקוד נשלח לכתובת <strong style="color:#e2e8f0">{email}</strong>.<br>
-      אם לא ביקשת אימות, ניתן להתעלם מהודעה זו.
-    </p>
-  </div>
-</body>
-</html>"""
+    body_html = (
+        "הקוד נשלח לכתובת " + email_strong(email) + ".<br>\n"
+        "      אם לא ביקשת אימות, ניתן להתעלם מהודעה זו."
+    )
+    return render_email_layout(
+        page_title="אימות FocusTube",
+        heading="FocusTube — אימות כתובת אימייל",
+        subtitle="הקוד שלהלן תקף ל-10 דקות.",
+        code=code,
+        body_html=body_html,
+    )
 
 
 

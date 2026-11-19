@@ -28,6 +28,16 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = ""
     RESEND_API_KEY: str = ""
 
+    # Public URL of the client app, used to build links in emails (no trailing slash).
+    APP_BASE_URL: str = "http://localhost:3000"
+
+    @field_validator("APP_BASE_URL", mode="before")
+    @classmethod
+    def _normalize_app_base_url(cls, value):
+        if isinstance(value, str):
+            return value.strip().rstrip("/") or "http://localhost:3000"
+        return value
+
     @field_validator("GEMINI_BACKEND", mode="before")
     @classmethod
     def _normalize_backend(cls, value):
