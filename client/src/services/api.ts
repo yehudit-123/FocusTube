@@ -77,7 +77,14 @@ export class ApiError extends Error {
 export const isNotFoundError = (err: unknown): boolean =>
   err instanceof ApiError && (err.status === 404 || err.status === 422);
 
-const PUBLIC_AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/google'];
+const PUBLIC_AUTH_ENDPOINTS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/google',
+  '/api/auth/password-reset/request',
+  '/api/auth/password-reset/validate',
+  '/api/auth/password-reset/confirm',
+];
 
 // Request helper
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -200,6 +207,26 @@ export const api = {
 
   deleteAccount: () =>
     request<{ message: string }>('/api/users/me', { method: 'DELETE' }),
+
+  // Password reset by email link (public)
+  requestPasswordReset: (email: string) =>
+    request<{ status: string; message: string }>('/api/auth/password-reset/request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  // The token goes in the body, never in the URL.
+  validatePasswordReset: (token: string) =>
+    request<{ valid: boolean }>('/api/auth/password-reset/validate', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+
+  confirmPasswordReset: (token: string, new_password: string) =>
+    request<{ access_token: string; token_type: string; expires_in: number }>('/api/auth/password-reset/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password }),
+    }),
 
   // Email verification
   sendVerificationCode: () =>

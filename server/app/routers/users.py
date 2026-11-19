@@ -102,8 +102,21 @@ async def delete_avatar(current_user: dict = Depends(get_current_user)):
     )
 
 
+VERIFIED_PASSWORD_CHANGE_MESSAGE = "בחשבון עם אימייל מאומת, שינוי הסיסמה מתבצע באמצעות קישור לאיפוס שנשלח לאימייל"
+
+
+async def _unverified_user_only(current_user: dict = Depends(get_current_user)) -> dict:
+    # A dependency, so verified users get 403 even before the request body is validated.
+    if current_user.get("email_verified") is True:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"message": VERIFIED_PASSWORD_CHANGE_MESSAGE},
+        )
+    return current_user
+
+
 @router.post("/me/change-password")
-async def change_password(req: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+async def change_password(req: ChangePasswordRequest, current_user: dict = Depends(_unverified_user_only)):
     db = get_db()
     current_password_hash = current_user.get("password_hash")
     if current_password_hash and not verify_password(req.current_password or "", current_password_hash):

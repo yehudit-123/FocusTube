@@ -62,6 +62,11 @@ async def _send_via_resend(to: str, subject: str, html: str) -> None:
         response.raise_for_status()
 
 
+def email_provider_configured() -> bool:
+    """True when send_email has a provider to use (same conditions as send_email)."""
+    return bool((settings.SMTP_USER and settings.SMTP_PASSWORD) or settings.RESEND_API_KEY)
+
+
 async def send_email(to: str, subject: str, html: str) -> None:
     """Send an email using the first available provider.
 

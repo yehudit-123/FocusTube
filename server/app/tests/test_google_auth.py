@@ -154,7 +154,8 @@ class TestGoogleLogin(unittest.TestCase):
         import server.app.routers.users as users_module
         from server.app.services.auth_service import get_current_user
 
-        google_user = {"id": "google-user", "password_hash": None}
+        # Unverified: verified accounts change passwords through the reset link (403 here).
+        google_user = {"id": "google-user", "password_hash": None, "email_verified": False}
         app = FastAPI()
 
         async def _current_user():

@@ -26,6 +26,8 @@ import { ProfileModal } from './views/ProfileModal';
 import { NotFoundView, useTrackPreviousPath } from './views/NotFoundView';
 import { PrivacyView } from './views/PrivacyView';
 import { TermsView } from './views/TermsView';
+import { ForgotPasswordView } from './views/ForgotPasswordView';
+import { ResetPasswordView } from './views/ResetPasswordView';
 
 interface AppProps {
   currentUser: User;
@@ -303,6 +305,7 @@ export default function App() {
             navigate(getReturnPath(location.state), { replace: true });
           }}
           onNavigateToRegister={() => navigate('/register', { state: location.state })}
+          onNavigateToForgotPassword={() => navigate('/forgot-password')}
         />
       );
     }
@@ -324,6 +327,23 @@ export default function App() {
         <Routes>
           <Route path="/login" element={getPublicElement('login')} />
           <Route path="/register" element={getPublicElement('register')} />
+          {/* Password reset: open whether signed in or not (no redirect, not protected). */}
+          <Route
+            path="/forgot-password"
+            element={<ForgotPasswordView onNavigateToLogin={() => navigate('/login')} />}
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <ResetPasswordView
+                onResetSuccess={(user) => {
+                  setCurrentUser(user);
+                  navigate('/library', { replace: true });
+                }}
+                onNavigateToForgotPassword={() => navigate('/forgot-password')}
+              />
+            }
+          />
           <Route element={<ProtectedRoute currentUser={currentUser} />}>
             <Route
               element={

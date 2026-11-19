@@ -55,6 +55,24 @@ class UpdateUserRequest(BaseModel):
     display_name: Optional[str] = Field(None, min_length=2)
 
 
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetValidateRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=256)
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=256)
+    new_password: str = Field(..., min_length=8)
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_strength(cls, v: str) -> str:
+        return _validate_password_strength(v)
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: Optional[str] = None
     new_password: str = Field(..., min_length=8)
