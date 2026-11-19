@@ -63,7 +63,8 @@ app.add_middleware(
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Formats validation errors cleanly with status 422 as required."""
-    errors = exc.errors()
+    # Drop "input" (may hold a password) and "ctx" (holds a non-JSON ValueError that made this crash with 500).
+    errors = [{k: v for k, v in e.items() if k not in ("input", "ctx")} for e in exc.errors()]
     msg = "שגיאה בנתונים שהוזנו: " + ", ".join(e.get("msg", "") for e in errors)
     return JSONResponse(
         status_code=422,
