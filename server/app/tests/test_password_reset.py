@@ -10,7 +10,7 @@ import os
 import sys
 import unittest
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -23,7 +23,9 @@ from server.app.services.auth_service import hash_password  # noqa: E402
 
 REQUEST_URL = "/api/auth/password-reset/request"
 CONFIRM_URL = "/api/auth/password-reset/confirm"
+VALIDATE_URL = "/api/auth/password-reset/validate"
 STRONG = "NewPass123!"
+SENT_BODY = {"status": "sent", "message": "נשלח לך מייל עם קישור לאיפוס סיסמה, בדוק את תיבת המייל שלך"}
 
 
 def _sha(v: str) -> str:
@@ -41,7 +43,7 @@ def _user(verified=True, password="OldPass123!"):
     }
 
 
-def _db(user=None, token_record=None, slot_taken=False, claim_ok=True):
+def _db(user=None, token_record=None, slot_taken=False, claim_ok=True, slot_expires_at=None):
     db = MagicMock()
     db.users.find_one = AsyncMock(return_value=user)
     db.users.update_one = AsyncMock()
@@ -50,6 +52,8 @@ def _db(user=None, token_record=None, slot_taken=False, claim_ok=True):
         db.password_reset_requests.update_one = AsyncMock(return_value=MagicMock(modified_count=0))
     else:
         db.password_reset_requests.insert_one = AsyncMock()
+    db.password_reset_requests.find_one = AsyncMock(
+        return_value={"expires_at": slot_expires_at} if slot_expires_at else None)
     db.password_reset_requests.delete_one = AsyncMock()
     db.password_reset_tokens.replace_one = AsyncMock()
     db.password_reset_tokens.delete_one = AsyncMock()
@@ -95,7 +99,7 @@ class TestResetRequest(unittest.TestCase):
         db = _db(user=_user())
         with _client(db) as (client, send):
             r = client.post(REQUEST_URL, json={"email": "  Person@Example.com "})
-        self.assertEqual((r.status_code, r.json()), (200, {"status": "sent"}))
+        self.assertEqual((r.status_code, r.json()), (200, SENT_BODY))
         send.assert_awaited_once()
         to, _subject, html = send.await_args.args
         self.assertEqual(to, "person@example.com")
@@ -106,35 +110,86 @@ class TestResetRequest(unittest.TestCase):
         self.assertEqual(stored[0], {"_id": "u1"})
         self.assertEqual(stored[1]["token_hash"], _sha(token))
         self.assertNotIn(token, str(stored))
-        self.assertEqual(db.password_reset_requests.insert_one.await_args.args[0]["_id"], _sha("person@example.com"))
+        slot = db.password_reset_requests.insert_one.await_args.args[0]
+        self.assertEqual(slot["_id"], _sha("person@example.com"))
+        # Link and rate-limit entry: 60 minutes, expiring at the same moment.
+        self.assertEqual(stored[1]["expires_at"], slot["expires_at"])
+        self.assertEqual(stored[1]["expires_at"] - stored[1]["created_at"], timedelta(minutes=60))
 
-    def test_unknown_and_unverified_emails_get_same_answer_and_no_email(self):
-        for user in (None, _user(verified=False)):
-            db = _db(user=user)
-            with _client(db) as (client, send):
-                r = client.post(REQUEST_URL, json={"email": "person@example.com"})
-            self.assertEqual((r.status_code, r.json()), (200, {"status": "sent"}))
-            db.password_reset_requests.insert_one.assert_awaited_once()  # rate limit applied too
-            db.password_reset_tokens.replace_one.assert_not_awaited()
-            send.assert_not_awaited()
+    def test_unknown_email_gets_no_account_response_and_no_email(self):
+        db = _db(user=None)
+        with _client(db) as (client, send):
+            r = client.post(REQUEST_URL, json={"email": "nobody@example.com"})
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(r.json(), {"detail": {"message": "לא קיים חשבון עבור כתובת מייל זו. אנא נסה שוב."}})
+        db.password_reset_requests.insert_one.assert_not_awaited()
+        send.assert_not_awaited()
 
-    def test_rate_limited_request_answers_the_same_and_sends_nothing(self):
-        db = _db(user=_user(), slot_taken=True)
+    def test_unverified_account_gets_400_no_email_and_no_rate_limit_entry(self):
+        db = _db(user=_user(verified=False))
         with _client(db) as (client, send):
             r = client.post(REQUEST_URL, json={"email": "person@example.com"})
-        self.assertEqual((r.status_code, r.json()), (200, {"status": "sent"}))
-        db.users.find_one.assert_not_awaited()
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json(), {"detail": {"message": "לא ניתן לאפס סיסמה עבור חשבון מייל שלא אומת, אנו מצטערים!"}})
+        db.password_reset_requests.insert_one.assert_not_awaited()
+        db.password_reset_requests.update_one.assert_not_called()
+        db.password_reset_tokens.replace_one.assert_not_awaited()
         send.assert_not_awaited()
+
+    def test_second_request_within_the_hour_is_429_with_minutes_left(self):
+        # Stored naive (as Mongo returns it): 41.5 minutes left -> rounded up to 42.
+        left = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=41, seconds=30)
+        db = _db(user=_user(), slot_taken=True, slot_expires_at=left)
+        with _client(db) as (client, send):
+            r = client.post(REQUEST_URL, json={"email": "person@example.com"})
+        self.assertEqual(r.status_code, 429)
+        detail = r.json()["detail"]
+        self.assertEqual(detail["retry_after_minutes"], 42)
+        self.assertEqual(
+            detail["message"],
+            "ניתן לאפס את הסיסמה פעם אחת לשעה, למייל זה נשלח כבר מייל איפוס סיסמה, "
+            "אנא בדוק בתיבת הספאם או נסה בעוד 42 דקות.",
+        )
+        db.password_reset_tokens.replace_one.assert_not_awaited()
+        send.assert_not_awaited()
+
+    def test_rate_limited_message_uses_singular_minute(self):
+        left = datetime.now(timezone.utc) + timedelta(seconds=20)
+        db = _db(user=_user(), slot_taken=True, slot_expires_at=left)
+        with _client(db) as (client, _send):
+            detail = client.post(REQUEST_URL, json={"email": "person@example.com"}).json()["detail"]
+        self.assertEqual(detail["retry_after_minutes"], 1)
+        self.assertTrue(detail["message"].endswith("נסה בעוד דקה."))
 
     def test_failed_send_releases_this_requests_token_and_slot(self):
         db = _db(user=_user())
         with _client(db, send_result=False) as (client, _send):
             r = client.post(REQUEST_URL, json={"email": "person@example.com"})
-        self.assertEqual((r.status_code, r.json()), (200, {"status": "sent"}))
+        self.assertEqual((r.status_code, r.json()), (200, SENT_BODY))
         request_id = db.password_reset_requests.insert_one.await_args.args[0]["request_id"]
         db.password_reset_tokens.delete_one.assert_awaited_once_with({"_id": "u1", "request_id": request_id})
         db.password_reset_requests.delete_one.assert_awaited_once_with(
             {"_id": _sha("person@example.com"), "request_id": request_id})
+
+
+class TestResetValidate(unittest.TestCase):
+    def test_fresh_token_is_valid_and_not_consumed(self):
+        db = _db(user=_user(), token_record={"_id": "u1", "token_hash": _sha("tok")})
+        with _client(db) as (client, _send):
+            r = client.post(VALIDATE_URL, json={"token": "tok"})
+        self.assertEqual((r.status_code, r.json()), (200, {"valid": True}))
+        flt = db.password_reset_tokens.find_one.await_args.args[0]
+        self.assertEqual(flt["token_hash"], _sha("tok"))
+        self.assertIn("$gt", flt["expires_at"])  # expired tokens never match
+        db.password_reset_tokens.find_one_and_delete.assert_not_awaited()
+        db.password_reset_tokens.delete_one.assert_not_awaited()
+
+    def test_unknown_used_or_expired_token_is_400(self):
+        db = _db(user=_user(), token_record=None)
+        with _client(db) as (client, _send):
+            r = client.post(VALIDATE_URL, json={"token": "garbage"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json(), {"detail": {"message": "הקישור אינו תקף או שפג תוקפו"}})
 
 
 class TestResetConfirm(unittest.TestCase):
@@ -229,7 +284,8 @@ class TestResetEmailsHtml(unittest.TestCase):
         self.assertNotIn("<script", html.lower())
         self.assertIn("&lt;script&gt;x&lt;/script&gt;", html)
         self.assertIn('href="https://x.example/reset-password?token=a&quot;&gt;&lt;script&gt;"', html)
-        self.assertIn("30 דקות", html)
+        self.assertIn("60 דקות", html)
+        self.assertNotIn("30 דקות", html)
         self.assertIn("פעם אחת", html)
         self.assertIn("ניתן להתעלם", html)
 

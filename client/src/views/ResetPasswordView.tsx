@@ -7,11 +7,12 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
-import { api, setStoredToken, setStoredUser } from '../services/api';
+import { api, ApiError, setStoredToken, setStoredUser } from '../services/api';
 import { User } from '../types';
 import { Logo } from '../components/Logo';
 
 const INVALID_LINK_MESSAGE = 'הקישור אינו תקף או שפג תוקפו';
+const LINK_NO_LONGER_VALID = 'שגיאה, הקישור כבר לא תקף!';
 
 interface ResetPasswordViewProps {
   onResetSuccess: (user: User) => void;
@@ -29,8 +30,32 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(token ? null : INVALID_LINK_MESSAGE);
-  const [isLinkInvalid, setIsLinkInvalid] = useState(!token);
+  // 'checking' until the server confirms the token; a missing token is invalid right away.
+  const [linkState, setLinkState] = useState<'checking' | 'valid' | 'invalid'>(token ? 'checking' : 'invalid');
+  const [errorMessage, setErrorMessage] = useState<string | null>(token ? null : LINK_NO_LONGER_VALID);
+  const isLinkInvalid = linkState === 'invalid';
+
+  // Check the link before showing the form (expired, already used, or unknown -> invalid).
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    api.validatePasswordReset(token)
+      .then(() => {
+        if (active) setLinkState('valid');
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLinkState('invalid');
+        setErrorMessage(
+          err instanceof ApiError && err.status === 400
+            ? LINK_NO_LONGER_VALID
+            : (err as Error)?.message || LINK_NO_LONGER_VALID
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   // Remove the token from the address bar (and from this history entry).
   useEffect(() => {
@@ -72,8 +97,12 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
       onResetSuccess(user);
     } catch (err: any) {
       const message = err?.message || 'אירעה שגיאה באיפוס הסיסמה';
-      setErrorMessage(message);
-      if (message === INVALID_LINK_MESSAGE) setIsLinkInvalid(true);
+      if (message === INVALID_LINK_MESSAGE) {
+        setLinkState('invalid');
+        setErrorMessage(LINK_NO_LONGER_VALID);
+      } else {
+        setErrorMessage(message);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -111,7 +140,14 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
           </div>
         )}
 
-        {!isLinkInvalid && (
+        {linkState === 'checking' && (
+          <div role="status" className="flex items-center justify-center gap-2 py-6 text-slate-400 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span>בודק את הקישור...</span>
+          </div>
+        )}
+
+        {linkState === 'valid' && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">סיסמה חדשה (לפחות 8 תווים)</label>

@@ -59,6 +59,10 @@ class PasswordResetRequest(BaseModel):
     email: EmailStr
 
 
+class PasswordResetValidateRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=256)
+
+
 class PasswordResetConfirmRequest(BaseModel):
     token: str = Field(..., min_length=1, max_length=256)
     new_password: str = Field(..., min_length=8)

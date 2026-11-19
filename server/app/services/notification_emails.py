@@ -35,13 +35,13 @@ def build_welcome_email(display_name: str | None, email: str) -> tuple[str, str]
 
 
 def build_password_reset_email(display_name: str | None, reset_link: str) -> tuple[str, str]:
-    """Contains the single-use reset link (valid for 30 minutes)."""
+    """Contains the single-use reset link (valid for 60 minutes)."""
     body_html = (
         _greeting(display_name) + "<br>\n"
         "      התקבלה בקשה לאיפוס הסיסמה לחשבון FocusTube שלך.<br>\n"
         '      לבחירת סיסמה חדשה: <a href="' + escape(reset_link, quote=True) + '" style="' + _LINK_STYLE + '">'
         "איפוס הסיסמה</a><br>\n"
-        "      הקישור תקף ל-30 דקות וניתן להשתמש בו פעם אחת בלבד.<br>\n"
+        "      הקישור תקף ל-60 דקות וניתן להשתמש בו פעם אחת בלבד.<br>\n"
         "      אם לא ביקשת לאפס את הסיסמה, ניתן להתעלם מהודעה זו."
     )
     html = render_email_layout(

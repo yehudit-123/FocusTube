@@ -1,15 +1,12 @@
 /**
  * FocusTube - Forgot Password View (Hebrew RTL, public)
- * Asks for an email and requests a reset link. The answer never reveals whether an account exists.
+ * Asks for an email and requests a reset link. Success and error texts come from the server.
  */
 
 import React, { useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { api } from '../services/api';
 import { Logo } from '../components/Logo';
-
-export const RESET_REQUESTED_MESSAGE =
-  'אם קיים חשבון עם אימייל מאומת, נשלח אליו קישור לאיפוס הסיסמה. הקישור תקף ל-30 דקות, וניתן לבקש קישור אחד בשעה.';
 
 interface ForgotPasswordViewProps {
   onNavigateToLogin: () => void;
@@ -18,7 +15,7 @@ interface ForgotPasswordViewProps {
 export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onNavigateToLogin }) => {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isSent, setIsSent] = useState(false);
+  const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,8 +28,8 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onNaviga
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      await api.requestPasswordReset(email.trim());
-      setIsSent(true);
+      const res = await api.requestPasswordReset(email.trim());
+      setSentMessage(res.message);
     } catch (err: any) {
       setErrorMessage(err?.message || 'שירות איפוס הסיסמה אינו זמין כרגע');
     } finally {
@@ -61,10 +58,10 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onNaviga
           </div>
         )}
 
-        {isSent ? (
+        {sentMessage ? (
           <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
             <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
-            <span>{RESET_REQUESTED_MESSAGE}</span>
+            <span>{sentMessage}</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">

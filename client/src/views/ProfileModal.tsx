@@ -116,10 +116,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setResetSuccess(null);
     setResetError(null);
     try {
-      await api.requestPasswordReset(user.email);
-      setResetSuccess(
-        `קישור נשלח לכתובת ${user.email} והוא תקף ל-30 דקות. ניתן לבקש קישור אחד בשעה, ולכן אם כבר נשלח קישור בשעה האחרונה, לא יישלח קישור נוסף.`
-      );
+      // Same server messages as the Forgot-password page (sent / rate-limited / other).
+      const res = await api.requestPasswordReset(user.email);
+      setResetSuccess(res.message);
     } catch (err: any) {
       setResetError(err?.message || 'שירות איפוס הסיסמה אינו זמין כרגע');
     } finally {
