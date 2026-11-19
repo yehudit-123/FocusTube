@@ -53,6 +53,20 @@ async def get_current_user(
             detail={"message": "לא נמצאה הזדהות חוקית. אנא התחבר מחדש."}
         )
 
+    return await _get_user_from_credentials(credentials)
+
+
+async def get_optional_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer)
+) -> Optional[dict]:
+    """Return the authenticated user, or None when no Bearer token was supplied."""
+    if not credentials or not credentials.credentials:
+        return None
+
+    return await _get_user_from_credentials(credentials)
+
+
+async def _get_user_from_credentials(credentials: HTTPAuthorizationCredentials) -> dict:
     token = credentials.credentials
     try:
         payload = jwt.decode(token, settings.SECRET_JWT, algorithms=[ALGORITHM])

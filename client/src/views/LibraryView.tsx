@@ -26,9 +26,10 @@ const CATEGORIES = [
 
 interface LibraryViewProps {
   onWatchVideo: (item: ContentItem) => void;
+  isAuthenticated: boolean;
 }
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthenticated }) => {
   const [items, setItems] = useState<ContentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,15 +110,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo }) => {
         </div>
 
         {/* Action button */}
-        <div className="relative z-10 mt-6 sm:mt-0 sm:absolute sm:left-8 sm:bottom-8">
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-xl shadow-indigo-600/30 cursor-pointer"
-          >
-            <Plus className="w-5 h-5" />
-            <span>הוסף סרטון יוטיוב</span>
-          </button>
-        </div>
+        {isAuthenticated && (
+          <div className="relative z-10 mt-6 sm:mt-0 sm:absolute sm:left-8 sm:bottom-8">
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-xl shadow-indigo-600/30 cursor-pointer"
+            >
+              <Plus className="w-5 h-5" />
+              <span>הוסף סרטון יוטיוב</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Search and Category Filters */}
@@ -176,16 +179,19 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo }) => {
           <div>
             <h3 className="text-lg font-bold text-white mb-1">לא נמצאו סרטונים תואמים</h3>
             <p className="text-sm text-slate-400 max-w-md">
-              לא נמצאו תוצאות עבור החיפוש או הקטגוריה שנבחרו. נסה לשנות את הסינון או הוסף סרטון יוטיוב חדש לספרייה.
+              לא נמצאו תוצאות עבור החיפוש או הקטגוריה שנבחרו. נסה לשנות את הסינון
+              {isAuthenticated ? ' או הוסף סרטון יוטיוב חדש לספרייה.' : '.'}
             </p>
           </div>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>הוסף סרטון חדש כעת</span>
-          </button>
+          {isAuthenticated && (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>הוסף סרטון חדש כעת</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -203,11 +209,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo }) => {
       )}
 
       {/* Add Video Modal */}
-      <AddVideoModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onVideoAdded={handleVideoAdded}
-      />
+      {isAuthenticated && (
+        <AddVideoModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onVideoAdded={handleVideoAdded}
+        />
+      )}
     </div>
   );
 };

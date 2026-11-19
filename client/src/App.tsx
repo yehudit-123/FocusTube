@@ -13,6 +13,7 @@ import { api, getStoredToken, isNotFoundError, removeStoredToken, setStoredUser 
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Logo } from './components/Logo';
+import { RegistrationPrompt } from './components/RegistrationPrompt';
 import { VerificationBanner } from './components/VerificationBanner';
 import { VerificationModal } from './components/VerificationModal';
 import { LoginView } from './views/LoginView';
@@ -31,7 +32,7 @@ import { ResetPasswordView } from './views/ResetPasswordView';
 import { QuizView } from './views/QuizView';
 
 interface AppProps {
-  currentUser: User;
+  currentUser: User | null;
   onLogout: () => void;
   onUserUpdated: (user: User) => void;
   onAccountDeleted: () => void;
@@ -61,15 +62,33 @@ const LoadingScreen = () => (
 
 function ProtectedRoute({ currentUser }: { currentUser: User | null }) {
   const location = useLocation();
+  const navigate = useNavigate();
 
   if (!currentUser || !getStoredToken()) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return (
+      <RegistrationPrompt
+        onRegister={() => navigate('/register', { state: { from: location } })}
+        onClose={() => navigate('/library', { replace: true })}
+      />
+    );
   }
 
   return <Outlet />;
 }
 
-function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: AppProps) {
+interface AppLayoutProps extends AppProps {
+  onLogin: () => void;
+  onRegister: () => void;
+}
+
+function AppLayout({
+  currentUser,
+  onLogout,
+  onUserUpdated,
+  onAccountDeleted,
+  onLogin,
+  onRegister,
+}: AppLayoutProps) {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
 
@@ -84,22 +103,26 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
         user={currentUser}
         onLogout={onLogout}
         onOpenProfile={() => setIsProfileModalOpen(true)}
+        onLogin={onLogin}
+        onRegister={onRegister}
       />
-      {!currentUser.email_verified && (
+      {currentUser && !currentUser.email_verified && (
         <VerificationBanner onVerifyClick={() => setIsVerifyModalOpen(true)} />
       )}
       <main className="flex-1">
         <Outlet />
       </main>
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        user={currentUser}
-        onClose={() => setIsProfileModalOpen(false)}
-        onUserUpdated={onUserUpdated}
-        onAccountDeleted={onAccountDeleted}
-        onOpenVerification={() => setIsVerifyModalOpen(true)}
-      />
-      {isVerifyModalOpen && (
+      {currentUser && (
+        <ProfileModal
+          isOpen={isProfileModalOpen}
+          user={currentUser}
+          onClose={() => setIsProfileModalOpen(false)}
+          onUserUpdated={onUserUpdated}
+          onAccountDeleted={onAccountDeleted}
+          onOpenVerification={() => setIsVerifyModalOpen(true)}
+        />
+      )}
+      {currentUser && isVerifyModalOpen && (
         <VerificationModal
           user={currentUser}
           onClose={() => setIsVerifyModalOpen(false)}
@@ -110,13 +133,20 @@ function AppLayout({ currentUser, onLogout, onUserUpdated, onAccountDeleted }: A
   );
 }
 
-function ClassesPage({ currentUser, onWatchVideo }: Pick<AppProps, 'currentUser'> & {
+function ClassesPage({ currentUser, onWatchVideo }: {
+  currentUser: User;
   onWatchVideo: (item: ContentItem) => void;
 }) {
   return <ClassesView currentUserId={currentUser.id} onWatchVideo={onWatchVideo} />;
 }
 
-function WatchRoute() {
+function WatchRoute({
+  isAuthenticated,
+  onRequireRegistration,
+}: {
+  isAuthenticated: boolean;
+  onRequireRegistration: () => void;
+}) {
   const { contentId } = useParams<{ contentId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -188,6 +218,8 @@ function WatchRoute() {
   return (
     <WatchView
       contentItem={contentItem}
+      isAuthenticated={isAuthenticated}
+      onRequireRegistration={onRequireRegistration}
       onSessionEnded={(sessionId) => {
         navigate(sessionId ? `/history/${encodeURIComponent(sessionId)}` : '/library');
       }}
@@ -299,6 +331,12 @@ export default function App() {
   const handleStartWatch = (item: ContentItem) => {
     navigate(`/watch/${encodeURIComponent(item.id)}`, { state: { item } });
   };
+  const handleRequireLogin = () => {
+    navigate('/login', { state: { from: location } });
+  };
+  const handleRequireRegister = () => {
+    navigate('/register', { state: { from: location } });
+  };
 
   const getPublicElement = (view: 'login' | 'register') => {
     if (currentUser) {
@@ -352,19 +390,51 @@ export default function App() {
               />
             }
           />
+          <Route
+            element={
+              <AppLayout
+                currentUser={currentUser}
+                onLogout={handleLogout}
+                onUserUpdated={setCurrentUser}
+                onAccountDeleted={handleLogout}
+                onLogin={handleRequireLogin}
+                onRegister={handleRequireRegister}
+              />
+            }
+          >
+            <Route index element={<Navigate to="/library" replace />} />
+            <Route
+              path="library"
+              element={
+                <LibraryView
+                  onWatchVideo={handleStartWatch}
+                  isAuthenticated={Boolean(currentUser)}
+                />
+              }
+            />
+            <Route
+              path="watch/:contentId"
+              element={
+                <WatchRoute
+                  isAuthenticated={Boolean(currentUser)}
+                  onRequireRegistration={handleRequireRegister}
+                />
+              }
+            />
+          </Route>
           <Route element={<ProtectedRoute currentUser={currentUser} />}>
             <Route
               element={
                 <AppLayout
-                  currentUser={currentUser!}
+                  currentUser={currentUser}
                   onLogout={handleLogout}
                   onUserUpdated={setCurrentUser}
                   onAccountDeleted={handleLogout}
+                  onLogin={handleRequireLogin}
+                  onRegister={handleRequireRegister}
                 />
               }
             >
-              <Route index element={<Navigate to="/library" replace />} />
-              <Route path="library" element={<LibraryView onWatchVideo={handleStartWatch} />} />
               <Route path="my-videos" element={<MyVideosView onWatchVideo={handleStartWatch} />} />
               <Route path="classes">
                 <Route index element={<ClassesPage currentUser={currentUser!} onWatchVideo={handleStartWatch} />} />
@@ -373,22 +443,19 @@ export default function App() {
               <Route path="history" element={<HistoryView />} />
               <Route path="history/:sessionId" element={<HistoryView />} />
               <Route path="watch/:contentId" element={<WatchRoute />} />
-              <Route path="quiz" element={<QuizView />} />
+                            <Route path="quiz" element={<QuizView />} />
             </Route>
           </Route>
-          {/* Unknown URL: the not-found page for a signed-in user, the login page otherwise. */}
           <Route
             element={
-              currentUser ? (
-                <AppLayout
-                  currentUser={currentUser}
-                  onLogout={handleLogout}
-                  onUserUpdated={setCurrentUser}
-                  onAccountDeleted={handleLogout}
-                />
-              ) : (
-                <Navigate to="/login" replace />
-              )
+              <AppLayout
+                currentUser={currentUser}
+                onLogout={handleLogout}
+                onUserUpdated={setCurrentUser}
+                onAccountDeleted={handleLogout}
+                onLogin={handleRequireLogin}
+                onRegister={handleRequireRegister}
+              />
             }
           >
             <Route path="*" element={<NotFoundView />} />

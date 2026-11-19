@@ -10,6 +10,7 @@ import { AttentionTracker, AttentionReading } from '../services/attentionTracker
 import { api } from '../services/api';
 import { QuestionModal } from '../components/QuestionModal';
 import { EndOfVideoDialog } from '../components/EndOfVideoDialog';
+import { RegistrationPrompt } from '../components/RegistrationPrompt';
 import {
   Play,
   Pause,
@@ -35,10 +36,17 @@ declare global {
 
 interface WatchViewProps {
   contentItem: ContentItem;
+  isAuthenticated: boolean;
+  onRequireRegistration: () => void;
   onSessionEnded: (sessionId?: string) => void;
 }
 
-export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnded }) => {
+export const WatchView: React.FC<WatchViewProps> = ({
+  contentItem,
+  isAuthenticated,
+  onRequireRegistration,
+  onSessionEnded,
+}) => {
   const { video } = contentItem;
   const totalQuestions = video.segments?.reduce(
     (total, segment) => total + segment.questions.length,
@@ -49,6 +57,7 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
   const [session, setSession] = useState<Session | null>(null);
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+  const [isRegistrationPromptOpen, setIsRegistrationPromptOpen] = useState(false);
   const [isCameraEnabled, setIsCameraEnabled] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [hasFace, setHasFace] = useState<boolean | null>(null);
@@ -140,6 +149,11 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
 
   // 2. Start Session
   const handleStartSession = async () => {
+    if (!isAuthenticated) {
+      setIsRegistrationPromptOpen(true);
+      return;
+    }
+
     try {
       const newSession = await api.createSession(contentItem.id);
       setSession(newSession);
@@ -463,11 +477,11 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
         <div className="flex items-center gap-3">
           {!isSessionActive ? (
             <button
-              onClick={handleStartSession}
+              onClick={isAuthenticated ? handleStartSession : () => setIsRegistrationPromptOpen(true)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>התחל סשן</span>
+              <span>{isAuthenticated ? 'התחל סשן' : 'התחבר כדי להתחיל סשן'}</span>
             </button>
           ) : (
             <button
@@ -664,6 +678,12 @@ export const WatchView: React.FC<WatchViewProps> = ({ contentItem, onSessionEnde
             onSessionEnded(session?.id);
           }}
           onClose={() => setIsCompletionDialogOpen(false)}
+        />
+      )}
+      {isRegistrationPromptOpen && (
+        <RegistrationPrompt
+          onRegister={onRequireRegistration}
+          onClose={() => setIsRegistrationPromptOpen(false)}
         />
       )}
     </div>
