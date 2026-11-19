@@ -15,6 +15,7 @@ from server.app.services.video_lookup import recover_stuck_videos
 from server.app.routers import auth, users, content, videos, sessions, classes
 from server.app.routers import verify
 from server.app.routers import password_reset
+from server.app.routers import quiz
 
 # Configure logging
 logging.basicConfig(
@@ -83,6 +84,7 @@ async def health_check():
 app.include_router(auth.router)
 app.include_router(verify.router)
 app.include_router(password_reset.router)
+app.include_router(quiz.router)
 app.include_router(users.router)
 app.include_router(content.router)
 app.include_router(videos.router)

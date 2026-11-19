@@ -1,6 +1,6 @@
 """Video models and schemas."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional
 from datetime import datetime
 
@@ -34,6 +34,41 @@ class VideoModel(BaseModel):
     processed_at: Optional[datetime] = None
     created_at: datetime
     last_retry_at: Optional[datetime] = None
+
+
+class QuestionResponseModel(BaseModel):
+    question: str
+    options: List[str]
+    question_index: int
+
+
+class VideoSegmentResponseModel(BaseModel):
+    index: int
+    start_seconds: float
+    end_seconds: float
+    title: str = ""
+    summary: str = ""
+    text: str = ""
+    questions: List[QuestionResponseModel] = []
+
+
+class VideoResponseModel(VideoModel):
+    segments: List[VideoSegmentResponseModel] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def remove_answer_data(cls, value):
+        if isinstance(value, BaseModel):
+            value = value.model_dump()
+        else:
+            value = dict(value)
+
+        for segment in value.get("segments", []):
+            for index, question in enumerate(segment.get("questions", [])):
+                question["question_index"] = index
+                question.pop("correct_index", None)
+                question.pop("explanation", None)
+        return value
 
 
 class VideoSummaryResponse(BaseModel):

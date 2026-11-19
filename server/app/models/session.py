@@ -18,7 +18,6 @@ class PauseEvent(BaseModel):
     segment_index: Optional[int] = None
     question: Optional[str] = None
     selected_option_index: Optional[int] = None
-    correct_option_index: Optional[int] = None
     is_correct: Optional[bool] = None
     action_taken: str  # "answered", "rewound", "continued", "no_face"
 
@@ -41,6 +40,13 @@ class RecordPauseEventRequest(BaseModel):
     correct_option_index: Optional[int] = None
     is_correct: Optional[bool] = None
     action_taken: str = "answered"
+
+
+class AnswerPromptQuestionRequest(BaseModel):
+    position_seconds: float = Field(..., ge=0.0)
+    segment_index: int = Field(..., ge=0)
+    question_index: int = Field(..., ge=0)
+    selected_option_index: int = Field(..., ge=0, le=3)
 
 
 class EndSessionResponse(BaseModel):

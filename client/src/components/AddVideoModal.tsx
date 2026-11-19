@@ -2,7 +2,8 @@
  * FocusTube - Add YouTube Video Modal
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, getHebrewFailureReason } from '../services/api';
 import { X, Youtube, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ContentItem } from '../types';
@@ -19,6 +20,16 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
   const [error, setError] = useState<string | null>(null);
   const [successInfo, setSuccessInfo] = useState<string | null>(null);
   const [existsInfo, setExistsInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -58,9 +69,17 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isLoading) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-video-title"
+    >
+      <div className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative">
         <button
           onClick={onClose}
           disabled={isLoading}
@@ -74,7 +93,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
             <Youtube className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">הוספת סרטון YouTube</h2>
+            <h2 id="add-video-title" className="text-xl font-bold text-white">הוספת סרטון YouTube</h2>
             <p className="text-sm text-slate-400">הזן קישור לסרטון יוטיוב לניתוח תמלול ויצירת שאלות הבנה</p>
           </div>
         </div>
@@ -150,6 +169,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -3,7 +3,7 @@
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from server.app.database import get_db
-from server.app.models.video import VideoModel
+from server.app.models.video import VideoModel, VideoResponseModel
 from server.app.services.auth_service import get_current_user
 from server.app.services.video_processor import process_video_background
 from server.app.services.video_lookup import recover_stuck_videos
@@ -11,7 +11,7 @@ from server.app.services.video_lookup import recover_stuck_videos
 router = APIRouter(prefix="/api/videos", tags=["videos"])
 
 
-@router.post("/{video_id}/retry", response_model=VideoModel)
+@router.post("/{video_id}/retry", response_model=VideoResponseModel)
 async def retry_video_processing(
     video_id: str,
     background_tasks: BackgroundTasks,
@@ -65,7 +65,7 @@ async def retry_video_processing(
     return VideoModel(**res)
 
 
-@router.get("/{video_id}", response_model=VideoModel)
+@router.get("/{video_id}", response_model=VideoResponseModel)
 async def get_video(
     video_id: str,
     current_user: dict = Depends(get_current_user)

@@ -9,12 +9,14 @@ from server.app.models.session import (
     CreateSessionRequest,
     AddReadingRequest,
     RecordPauseEventRequest,
+    AnswerPromptQuestionRequest,
     EndSessionResponse,
     SessionResponse,
     SessionReading,
     PauseEvent
 )
 from server.app.services.auth_service import get_current_user
+from server.app.services.quiz_service import load_session_video
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 PAUSE_POSITION_MATCH_TOLERANCE_SECONDS = 5
@@ -193,6 +195,75 @@ async def record_pause_event(
     )
 
     return {"status": "ok"}
+
+
+@router.post("/{session_id}/answer")
+async def answer_prompt_question(
+    session_id: str,
+    req: AnswerPromptQuestionRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    db = get_db()
+    session, video = await load_session_video(db, current_user["id"], session_id)
+    if not session.get("is_active", False):
+        raise HTTPException(status_code=409, detail={"message": "הסשן הסתיים"})
+
+    segment = next(
+        (item for item in video.get("segments", []) if item.get("index") == req.segment_index),
+        None,
+    )
+    questions = segment.get("questions", []) if segment else []
+    if req.question_index >= len(questions):
+        raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
+    question = questions[req.question_index]
+
+    pending_event = next(
+        (
+            event for event in session.get("pause_events", [])
+            if event.get("action_taken") == "question_prompted"
+            and event.get("segment_index") == req.segment_index
+            and event.get("question") == question.get("question")
+            and abs(event.get("position_seconds", 0) - req.position_seconds)
+            <= PAUSE_POSITION_MATCH_TOLERANCE_SECONDS
+        ),
+        None,
+    )
+    if not pending_event:
+        raise HTTPException(status_code=409, detail={"message": "השאלה אינה ממתינה למענה"})
+
+    is_correct = req.selected_option_index == question["correct_index"]
+    result = await db.sessions.update_one(
+        {
+            "id": session_id,
+            "pause_events": {
+                "$elemMatch": {
+                    "question": question["question"],
+                    "segment_index": req.segment_index,
+                    "action_taken": "question_prompted",
+                    "position_seconds": {
+                        "$gte": req.position_seconds - PAUSE_POSITION_MATCH_TOLERANCE_SECONDS,
+                        "$lte": req.position_seconds + PAUSE_POSITION_MATCH_TOLERANCE_SECONDS,
+                    },
+                }
+            },
+        },
+        {
+            "$set": {
+                "pause_events.$.selected_option_index": req.selected_option_index,
+                "pause_events.$.correct_option_index": question["correct_index"],
+                "pause_events.$.is_correct": is_correct,
+                "pause_events.$.action_taken": "answered_correctly" if is_correct else "answered_incorrectly",
+            }
+        },
+    )
+    if not result.matched_count:
+        raise HTTPException(status_code=409, detail={"message": "השאלה כבר נענתה"})
+
+    return {
+        "is_correct": is_correct,
+        "correct_index": question["correct_index"],
+        "explanation": question.get("explanation", ""),
+    }
 
 
 @router.post("/{session_id}/end", response_model=EndSessionResponse)
