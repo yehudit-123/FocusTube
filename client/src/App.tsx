@@ -325,7 +325,12 @@ export default function App() {
     if (!currentUser) {
       return <Navigate to="/login" replace />;
     }
-    return <QuizView />;
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+        <main className="flex-1"><QuizView /></main>
+        <Footer onNavigate={navigateToLegal} />
+      </div>
+    );
   }
 
   const handleStartWatch = (item: ContentItem) => {
@@ -352,6 +357,7 @@ export default function App() {
           }}
           onNavigateToRegister={() => navigate('/register', { state: location.state })}
           onNavigateToForgotPassword={() => navigate('/forgot-password')}
+          onNavigateToLegal={navigateToLegal}
         />
       );
     }
@@ -363,6 +369,7 @@ export default function App() {
           navigate(getReturnPath(location.state), { replace: true });
         }}
         onNavigateToLogin={() => navigate('/login', { state: location.state })}
+        onNavigateToLegal={navigateToLegal}
       />
     );
   };
@@ -462,7 +469,9 @@ export default function App() {
           </Route>
         </Routes>
       </div>
-      <Footer onNavigate={navigateToLegal} />
+      {location.pathname !== '/login' && location.pathname !== '/register' && (
+        <Footer onNavigate={navigateToLegal} />
+      )}
     </div>
   );
 }
