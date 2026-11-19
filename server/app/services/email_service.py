@@ -79,3 +79,32 @@ async def send_email(to: str, subject: str, html: str) -> None:
         return
 
     raise EmailNotConfigured("No email provider configured (SMTP_USER/SMTP_PASSWORD or RESEND_API_KEY are empty).")
+
+
+_MAX_ERROR_MESSAGE_CHARS = 120
+
+
+async def send_email_best_effort(to: str, subject: str, html: str) -> bool:
+    """Send a notification email without ever raising (welcome, account-deleted, ...).
+
+    Intended for FastAPI BackgroundTasks, so a failed send never slows or breaks
+    the request. Flows that must report failure to the user (verification codes,
+    password emails) call send_email directly instead.
+
+    Returns True if the email was sent, False otherwise. Logs only the exception
+    type and a short message, never the recipient, body, codes, tokens or keys.
+    """
+    try:
+        await send_email(to, subject, html)
+        return True
+    except EmailNotConfigured:
+        logger.info("Notification email skipped: no email provider is configured.")
+        return False
+    except Exception as exc:
+        message = str(exc).splitlines()[0] if str(exc) else ""
+        logger.warning(
+            "Notification email failed: %s: %s",
+            type(exc).__name__,
+            message[:_MAX_ERROR_MESSAGE_CHARS],
+        )
+        return False
