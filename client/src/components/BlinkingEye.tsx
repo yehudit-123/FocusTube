@@ -18,13 +18,15 @@ export const BlinkingEye: React.FC<BlinkingEyeProps> = ({
 }) => {
   const wrapperClass =
     variant === 'page'
-      ? `flex flex-col items-center justify-center py-20 text-slate-400 gap-5 ${className ?? ''}`
+      ? `flex min-h-64 flex-col items-center justify-center text-slate-400 gap-5 ${className ?? ''}`
       : `flex flex-col items-center justify-center text-slate-400 gap-5 ${className ?? ''}`;
 
   return (
     <div className={wrapperClass} role="status" aria-live="polite">
       <svg
         className="loading-eye text-indigo-400"
+        width="96"
+        height="96"
         viewBox="0 0 120 90"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

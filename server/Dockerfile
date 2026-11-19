@@ -27,7 +27,7 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
 # curl is needed for the compose healthcheck.
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /install /usr/local

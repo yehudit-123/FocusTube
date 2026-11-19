@@ -9,6 +9,7 @@ import { ContentItem, Session, Question, VideoSegment } from '../types';
 import { AttentionTracker, AttentionReading } from '../services/attentionTracker';
 import { api } from '../services/api';
 import { QuestionModal } from '../components/QuestionModal';
+import { EndOfVideoDialog } from '../components/EndOfVideoDialog';
 import { RegistrationPrompt } from '../components/RegistrationPrompt';
 import {
   Play,
@@ -55,6 +56,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   // Session state
   const [session, setSession] = useState<Session | null>(null);
   const [isSessionActive, setIsSessionActive] = useState(false);
+  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [isRegistrationPromptOpen, setIsRegistrationPromptOpen] = useState(false);
   const [isCameraEnabled, setIsCameraEnabled] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   // Pause / Question state
   const [isPausedByTracker, setIsPausedByTracker] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number | null>(null);
   const [questionNumber, setQuestionNumber] = useState(0);
   const [currentSegment, setCurrentSegment] = useState<VideoSegment | null>(null);
   const [isGenericFallback, setIsGenericFallback] = useState(false);
@@ -75,8 +78,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const trackerRef = useRef<AttentionTracker | null>(null);
   const ytPlayerRef = useRef<any>(null);
-  const handleEndSessionRef = useRef<() => void>(() => {});
+  const handleEndSessionRef = useRef<(videoCompleted?: boolean) => void>(() => {});
   const isEndingSessionRef = useRef(false);
+  const completionHandledRef = useRef(false);
   const lastPauseTimeRef = useRef<number>(0); // Cooldown of ~60s
   const lowScoreConsecutiveRef = useRef<number>(0); // Need 2 consecutive evaluations < 0.6
   const attentionReadingHandlerRef = useRef<(reading: AttentionReading) => void>(() => {});
@@ -118,7 +122,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             },
             onStateChange: (event: any) => {
               if (event.data === window.YT?.PlayerState?.ENDED) {
-                handleEndSessionRef.current();
+                handleEndSessionRef.current(true);
               }
             },
           },
@@ -155,6 +159,8 @@ export const WatchView: React.FC<WatchViewProps> = ({
       setSession(newSession);
       setIsSessionActive(true);
       isEndingSessionRef.current = false;
+      completionHandledRef.current = false;
+      setIsCompletionDialogOpen(false);
       setQuestionNumber(0);
 
       // Play video
@@ -325,6 +331,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
     setIsGenericFallback(false);
     setCurrentSegment(targetSegment);
     setCurrentQuestion(chosen);
+    setCurrentQuestionIndex(targetSegment.questions.indexOf(chosen));
 
     // Record pause event
     if (session) {
@@ -338,25 +345,24 @@ export const WatchView: React.FC<WatchViewProps> = ({
   };
 
   // 6. Handle Answer selection
-  const handleAnswerSelected = (selectedIndex: number, isCorrect: boolean) => {
-    if (session && currentQuestion) {
-      let currentTime = 0;
-      if (ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
-        try {
-          currentTime = ytPlayerRef.current.getCurrentTime();
-        } catch {}
-      }
-
-      api.recordPause(session.id, {
-        position_seconds: currentTime,
-        segment_index: currentSegment?.index,
-        question: currentQuestion.question,
-        selected_option_index: selectedIndex,
-        correct_option_index: currentQuestion.correct_index,
-        is_correct: isCorrect,
-        action_taken: isCorrect ? 'answered_correctly' : 'answered_incorrectly',
-      }).catch(() => {});
+  const handleAnswerSelected = async (selectedIndex: number) => {
+    if (!session || !currentSegment || currentQuestionIndex === null) {
+      throw new Error('לא ניתן לאמת את התשובה בסשן הנוכחי');
     }
+
+    let currentTime = 0;
+    if (ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
+      try {
+        currentTime = ytPlayerRef.current.getCurrentTime();
+      } catch {}
+    }
+
+    return api.answerPromptQuestion(session.id, {
+      position_seconds: currentTime,
+      segment_index: currentSegment.index,
+      question_index: currentQuestionIndex,
+      selected_option_index: selectedIndex,
+    });
   };
 
   // 7. Rewind Action
@@ -393,9 +399,10 @@ export const WatchView: React.FC<WatchViewProps> = ({
   };
 
   // 9. End Session
-  const handleEndSession = async () => {
+  const handleEndSession = async (videoCompleted = false) => {
     if (!isSessionActive || isEndingSessionRef.current) return;
     isEndingSessionRef.current = true;
+    if (videoCompleted) completionHandledRef.current = true;
 
     if (trackerRef.current) {
       trackerRef.current.stop();
@@ -413,10 +420,41 @@ export const WatchView: React.FC<WatchViewProps> = ({
     }
 
     setIsSessionActive(false);
+    if (videoCompleted && session) {
+      setIsCompletionDialogOpen(true);
+      return;
+    }
     onSessionEnded(session?.id);
   };
-  handleEndSessionRef.current = () => {
-    void handleEndSession();
+  handleEndSessionRef.current = (videoCompleted = false) => {
+    void handleEndSession(videoCompleted);
+  };
+
+  const handleOpenQuiz = () => {
+    if (!session) return false;
+    const query = new URLSearchParams({ videoId: video.id, sessionId: session.id });
+    const link = document.createElement('a');
+    link.href = `/quiz?${query.toString()}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+    return true;
+  };
+
+  const downloadQuizPdf = async () => {
+    if (!session) throw new Error('לא נמצא סשן צפייה עבור הסרטון');
+    const pdf = await api.downloadVideoQuizPdf(video.id, session.id);
+    const url = URL.createObjectURL(pdf);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'focustube-quiz.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const emailQuizPdf = async () => {
+    if (!session) throw new Error('לא נמצא סשן צפייה עבור הסרטון');
+    await api.emailVideoQuizPdf(video.id, session.id);
   };
 
   return (
@@ -447,7 +485,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
             </button>
           ) : (
             <button
-              onClick={handleEndSession}
+              onClick={() => void handleEndSession(false)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm transition-all shadow-lg shadow-rose-600/30 cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />
@@ -630,6 +668,18 @@ export const WatchView: React.FC<WatchViewProps> = ({
         onRewind={handleRewind}
         onContinue={handleContinue}
       />
+      {isCompletionDialogOpen && (
+        <EndOfVideoDialog
+          onOpenQuiz={handleOpenQuiz}
+          onDownloadPdf={downloadQuizPdf}
+          onEmailPdf={emailQuizPdf}
+          onSkip={() => {
+            setIsCompletionDialogOpen(false);
+            onSessionEnded(session?.id);
+          }}
+          onClose={() => setIsCompletionDialogOpen(false)}
+        />
+      )}
       {isRegistrationPromptOpen && (
         <RegistrationPrompt
           onRegister={onRequireRegistration}

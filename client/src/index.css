@@ -2,6 +2,11 @@
 
 .loading-eye {
   display: block;
+  width: 96px !important;
+  height: 96px !important;
+  max-width: 96px !important;
+  max-height: 96px !important;
+  flex: none;
 }
 
 .loading-eye .eye-open {

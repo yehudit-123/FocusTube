@@ -15,8 +15,29 @@ export interface User {
 export interface Question {
   question: string;
   options: [string, string, string, string];
+  question_index: number;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+}
+
+export interface QuizQuestionSet {
+  video_title: string;
+  questions: QuizQuestion[];
+}
+
+export interface QuizQuestionResult extends QuizQuestion {
+  selected_index: number;
   correct_index: number;
-  explanation: string;
+  is_correct: boolean;
+}
+
+export interface QuizSubmissionResult {
+  score: number;
+  total: number;
+  results: QuizQuestionResult[];
 }
 
 export interface VideoSegment {
@@ -69,7 +90,6 @@ export interface PauseEvent {
   segment_index?: number;
   question?: string;
   selected_option_index?: number;
-  correct_option_index?: number;
   is_correct?: boolean;
   action_taken: 'answered' | 'rewound' | 'continued' | 'no_face';
 }
