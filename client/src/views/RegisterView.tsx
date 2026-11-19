@@ -12,15 +12,18 @@ import { User } from '../types';
 import { PostRegisterVerifyPrompt } from '../components/PostRegisterVerifyPrompt';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Logo } from '../components/Logo';
+import { LegalLinks } from '../components/LegalLinks';
 
 interface RegisterViewProps {
   onRegisterSuccess: (user: User) => void;
   onNavigateToLogin: () => void;
+  onNavigateToLegal: (path: '/privacy' | '/terms') => void;
 }
 
 export const RegisterView: React.FC<RegisterViewProps> = ({
   onRegisterSuccess,
   onNavigateToLogin,
+  onNavigateToLegal,
 }) => {
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -111,7 +114,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
         />
       )}
 
-      <div className="flex-1 flex items-center justify-center p-4 bg-slate-950 relative overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 p-4 bg-slate-950 relative overflow-hidden">
         {/* Glow */}
         <div className="absolute top-1/4 -right-20 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-1/4 -left-20 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -218,6 +221,14 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             </p>
           </div>
         </div>
+        <aside className="relative z-10 w-full max-w-md lg:w-48 lg:max-w-none">
+          <h2 className="mb-3 text-center text-sm font-semibold text-slate-300 lg:text-right">
+            כדאי להכיר
+          </h2>
+          <nav aria-label="מידע משפטי" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            <LegalLinks onNavigate={onNavigateToLegal} />
+          </nav>
+        </aside>
       </div>
     </>
   );
