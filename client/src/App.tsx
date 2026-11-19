@@ -28,6 +28,7 @@ import { PrivacyView } from './views/PrivacyView';
 import { TermsView } from './views/TermsView';
 import { ForgotPasswordView } from './views/ForgotPasswordView';
 import { ResetPasswordView } from './views/ResetPasswordView';
+import { QuizView } from './views/QuizView';
 
 interface AppProps {
   currentUser: User;
@@ -288,6 +289,13 @@ export default function App() {
     );
   }
 
+  if (pathname === '/quiz') {
+    if (!currentUser) {
+      return <Navigate to="/login" replace />;
+    }
+    return <QuizView />;
+  }
+
   const handleStartWatch = (item: ContentItem) => {
     navigate(`/watch/${encodeURIComponent(item.id)}`, { state: { item } });
   };
@@ -365,6 +373,7 @@ export default function App() {
               <Route path="history" element={<HistoryView />} />
               <Route path="history/:sessionId" element={<HistoryView />} />
               <Route path="watch/:contentId" element={<WatchRoute />} />
+              <Route path="quiz" element={<QuizView />} />
             </Route>
           </Route>
           {/* Unknown URL: the not-found page for a signed-in user, the login page otherwise. */}

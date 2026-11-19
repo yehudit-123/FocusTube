@@ -3,7 +3,7 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
-from server.app.models.video import VideoModel, VideoSegmentModel
+from server.app.models.video import VideoResponseModel
 
 
 class AddContentRequest(BaseModel):
@@ -14,6 +14,6 @@ class ContentItemResponse(BaseModel):
     id: str
     user_id: str
     video_id: str
-    video: VideoModel
+    video: VideoResponseModel
     created_at: datetime
     already_exists: bool = False

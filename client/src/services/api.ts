@@ -4,7 +4,9 @@
  * Supports token persistence, error parsing, and graceful offline preview fallback.
  */
 
-import { User, ContentItem, Video, Session, Classroom } from '../types';
+import {
+  User, ContentItem, Video, Session, Classroom, QuizQuestionSet, QuizSubmissionResult,
+} from '../types';
 
 // VITE_API_URL undefined -> local default (docker compose / npm run dev).
 // VITE_API_URL = ''      -> same origin: requests go to relative paths like '/api/...'
@@ -71,6 +73,26 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+async function requestPdf(endpoint: string): Promise<Blob> {
+  const token = getStoredToken();
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (res.status === 401 && token) {
+    removeStoredToken();
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+    throw new Error('פג תוקף ההתחברות. אנא התחבר מחדש.');
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(
+      data.message || data.detail?.message || 'שגיאה ביצירת קובץ המבחן',
+      res.status,
+    );
+  }
+  return res.blob();
 }
 
 // A detail page asked for an item that does not exist or is not the user's.
@@ -260,6 +282,34 @@ export const api = {
 
   getVideo: (videoId: string) =>
     request<Video>(`/api/videos/${videoId}`),
+
+  getVideoQuiz: (videoId: string, sessionId: string) =>
+    request<QuizQuestionSet>(`/api/videos/${videoId}/quiz?session_id=${encodeURIComponent(sessionId)}`),
+
+  submitVideoQuiz: (videoId: string, sessionId: string, answers: number[]) =>
+    request<QuizSubmissionResult>(`/api/videos/${videoId}/quiz/submit?session_id=${encodeURIComponent(sessionId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    }),
+
+  answerPromptQuestion: (sessionId: string, data: {
+    position_seconds: number;
+    segment_index: number;
+    question_index: number;
+    selected_option_index: number;
+  }) =>
+    request<{ is_correct: boolean; correct_index: number; explanation: string }>(`/api/sessions/${sessionId}/answer`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  downloadVideoQuizPdf: (videoId: string, sessionId: string) =>
+    requestPdf(`/api/videos/${videoId}/quiz/pdf?session_id=${encodeURIComponent(sessionId)}`),
+
+  emailVideoQuizPdf: (videoId: string, sessionId: string) =>
+    request<{ message: string }>(`/api/videos/${videoId}/quiz/email?session_id=${encodeURIComponent(sessionId)}`, {
+      method: 'POST',
+    }),
 
     // Permanently delete a flawed video (server keeps a tombstone)
   deleteVideo: (videoId: string) =>

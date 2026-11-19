@@ -16,7 +16,7 @@ interface QuestionModalProps {
   totalQuestions: number;
   segmentTitle?: string;
   isGenericFallback?: boolean; // For videos with questions_failed
-  onAnswerSelected: (selectedIndex: number, isCorrect: boolean) => void;
+  onAnswerSelected: (selectedIndex: number) => Promise<{ is_correct: boolean; correct_index: number; explanation: string }>;
   onRewind: () => void;
   onContinue: () => void;
 }
@@ -34,6 +34,9 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
 }) => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const [answerResult, setAnswerResult] = useState<{ is_correct: boolean; correct_index: number; explanation: string } | null>(null);
+  const [answerError, setAnswerError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -78,26 +81,33 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
   }
 
   // 2. Real Question Modal from Segment
-  const handleSelect = (idx: number) => {
-    if (isSubmitted) return;
-    setSelectedIndex(idx);
-    setIsSubmitted(true);
+  const handleSelect = async (idx: number) => {
+    if (isSubmitted || isChecking) return;
+    setIsChecking(true);
+    setAnswerError(null);
+    try {
+      const result = await onAnswerSelected(idx);
+      setSelectedIndex(idx);
+      setAnswerResult(result);
+      setIsSubmitted(true);
 
-    const isCorrect = idx === question.correct_index;
-    onAnswerSelected(idx, isCorrect);
-
-    // If correct, give positive visual feedback then automatically continue after 1.8s
-    if (isCorrect) {
+      if (result.is_correct) {
       setTimeout(() => {
         setSelectedIndex(null);
         setIsSubmitted(false);
+        setAnswerResult(null);
         onContinue();
       }, 1800);
+      }
+    } catch (error) {
+      setAnswerError(error instanceof Error ? error.message : 'לא ניתן לבדוק את התשובה כרגע');
+    } finally {
+      setIsChecking(false);
     }
   };
 
   const isAnswered = isSubmitted && selectedIndex !== null;
-  const isCorrect = isAnswered && selectedIndex === question.correct_index;
+  const isCorrect = isAnswered && answerResult?.is_correct === true;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
@@ -140,7 +150,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
             let icon = <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold shrink-0">{idx + 1}</span>;
 
             if (isAnswered) {
-              if (idx === question.correct_index) {
+              if (idx === answerResult?.correct_index) {
                 btnStyle = 'bg-emerald-950/60 border-emerald-500/80 text-emerald-200 shadow-md shadow-emerald-900/30';
                 icon = <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />;
               } else if (idx === selectedIndex) {
@@ -155,7 +165,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
               <button
                 key={idx}
                 onClick={() => handleSelect(idx)}
-                disabled={isSubmitted}
+                disabled={isSubmitted || isChecking}
                 className={`flex items-center gap-3 p-4 rounded-2xl border text-right transition-all font-medium text-sm sm:text-base leading-relaxed ${btnStyle}`}
               >
                 {icon}
@@ -166,6 +176,8 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
         </div>
 
         {/* Feedback area */}
+        {isChecking && <p className="text-sm text-slate-400 text-center">בודק את התשובה...</p>}
+        {answerError && <p role="alert" className="text-sm text-rose-300 text-center">{answerError}</p>}
         {isAnswered && (
           <div className="animate-fade-in space-y-4 pt-2">
             {isCorrect ? (
@@ -183,7 +195,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
                   <span>תשובה שגויה</span>
                 </div>
                 <p className="text-slate-300 text-xs sm:text-sm">
-                  {question.explanation}
+                  {answerResult?.explanation}
                 </p>
               </div>
             )}
