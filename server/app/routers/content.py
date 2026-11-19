@@ -4,6 +4,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Query
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from server.app.config import settings
 from server.app.database import get_db
 from server.app.models.content import AddContentRequest, ContentItemResponse
 from server.app.models.video import VideoModel
@@ -83,7 +86,11 @@ async def add_content(
         "failure_reason": None,
         "processed_at": None,
         "created_at": now,
-        "last_retry_at": None
+        "last_retry_at": None,
+        # Set only here, when the shared video is created (also when a deleted one is added
+        # again); later adders only get a content link, so these are never overwritten.
+        "added_by_user_id": user_id,
+        "added_at": now,
     }
     await db.videos.insert_one(video_doc)
 
@@ -176,7 +183,44 @@ async def list_user_content(
                 continue
         filtered.append(item)
 
+    if scope == "all" and _is_admin(current_user):
+        return await _admin_library_response(db, filtered, {v["id"]: v for v in all_videos})
     return filtered
+
+
+def _is_admin(user: dict) -> bool:
+    """Listed in ADMIN_EMAILS AND verified (anyone could register with an admin address)."""
+    email = (user.get("email") or "").strip().lower()
+    return bool(email) and user.get("email_verified") is True and email in settings.admin_emails
+
+
+async def _admin_library_response(db, items: List[ContentItemResponse], videos_by_id: dict) -> JSONResponse:
+    """The same entries as everyone gets, plus who added each video and when (admins only)."""
+    adder_ids = {
+        videos_by_id[item.video_id].get("added_by_user_id")
+        for item in items
+        if videos_by_id.get(item.video_id, {}).get("added_by_user_id")
+    }
+    emails_by_id = {}
+    if adder_ids:
+        # One batched lookup for all entries.
+        async for u in db.users.find({"id": {"$in": list(adder_ids)}}, {"id": 1, "email": 1}):
+            emails_by_id[u["id"]] = u.get("email")
+
+    payload = []
+    for item in items:
+        entry = jsonable_encoder(item)
+        raw = videos_by_id.get(item.video_id, {})
+        adder_id = raw.get("added_by_user_id")
+        # Legacy videos (no adder stored): the video's own creation time.
+        entry["added_at"] = jsonable_encoder(raw.get("added_at") or raw.get("created_at"))
+        if adder_id and adder_id not in emails_by_id:
+            entry["added_by_email"] = None
+            entry["added_by_deleted"] = True
+        else:
+            entry["added_by_email"] = emails_by_id.get(adder_id) if adder_id else None
+        payload.append(entry)
+    return JSONResponse(content=payload)
 
 
 @router.get("/{content_id}", response_model=ContentItemResponse)

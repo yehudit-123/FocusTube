@@ -38,6 +38,14 @@ class Settings(BaseSettings):
             return value.strip().rstrip("/") or "http://localhost:3000"
         return value
 
+    # Comma-separated admin addresses (one or several); empty means nobody is an admin.
+    ADMIN_EMAILS: str = ""
+
+    @property
+    def admin_emails(self) -> frozenset:
+        """ADMIN_EMAILS as a set of trimmed, lowercased addresses."""
+        return frozenset(e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip())
+
     @field_validator("GEMINI_BACKEND", mode="before")
     @classmethod
     def _normalize_backend(cls, value):
