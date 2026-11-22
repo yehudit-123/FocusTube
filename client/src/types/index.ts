@@ -12,6 +12,15 @@ export interface User {
   has_password?: boolean;
 }
 
+// GET /api/users/me/quota: quota for processing NEW videos.
+export interface VideoQuota {
+  limit_seconds: number | null;
+  used_seconds: number;
+  remaining_seconds: number | null;
+  window_resets_at: string | null; // UTC ISO; null before the first charge
+  exempt: boolean;
+}
+
 export interface Question {
   question: string;
   options: [string, string, string, string];
@@ -57,8 +66,10 @@ export interface Video {
   duration_seconds: number;
   categories: string[];
   segments: VideoSegment[];
-  status: 'ready' | 'processing' | 'deleted' | 'questions_failed';
-  failure_reason?: 'no_api_key' | 'invalid_api_key' | 'gemini_unavailable' | 'gemini_quota_exceeded' | 'no_transcript' | 'invalid_ai_response' | null;
+  status: 'ready' | 'processing' | 'queued' | 'deleted' | 'questions_failed';
+  failure_reason?: 'no_api_key' | 'invalid_api_key' | 'gemini_unavailable' | 'gemini_quota_exceeded' | 'no_transcript' | 'invalid_ai_response' | 'quota_exceeded' | 'video_too_long' | 'queue_cancelled' | null;
+  // Hebrew text from the server for quota failures (with the numbers); shown instead of the generic reason.
+  failure_message?: string | null;
   processed_at?: string;
   created_at: string;
   last_retry_at?: string;

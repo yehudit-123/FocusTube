@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { Video, ContentItem } from '../types';
 import { Play, RotateCw, Trash2, Clock, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
-import { api, getHebrewFailureReason } from '../services/api';
+import { api, getVideoFailureText, notifyQuotaChanged } from '../services/api';
 import { AddedByDetails } from './AddedByDetails';
 
 interface VideoCardProps {
@@ -43,7 +43,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   const [isReuploading, setIsReuploading] = useState(false);
 
   useEffect(() => {
-    if (video.status !== 'processing') return;
+    // Queued videos are polled too: they move to processing, then to a final state.
+    if (video.status !== 'processing' && video.status !== 'queued') return;
 
     let active = true;
     let checking = false;
@@ -52,9 +53,11 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       checking = true;
       try {
         const latestVideo = await api.getVideo(video.id);
-        if (active && latestVideo.status !== 'processing') {
+        if (active && latestVideo.status !== video.status) {
           setRetryMessage(null);
           onVideoUpdated?.(latestVideo);
+          // A charge (unknown duration) or a refund (failure) may have changed the quota.
+          notifyQuotaChanged();
         }
       } catch (err: any) {
         if (active) setRetryMessage(err?.message || 'לא ניתן לבדוק את מצב עיבוד הסרטון');
@@ -98,6 +101,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     try {
       const updated = await api.retryVideo(video.id);
       onVideoUpdated?.(updated);
+      notifyQuotaChanged();
       setCooldownUntil(null);
       setRetryMessage('העיבוד החוזר הופעל. בודק מחדש...');
     } catch (err: any) {
@@ -196,6 +200,13 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             </span>
           )}
 
+          {video.status === 'queued' && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700/90 text-slate-100 shadow-md backdrop-blur-sm">
+              <Clock className="w-3.5 h-3.5" />
+              <span>ממתין בתור</span>
+            </span>
+          )}
+
           {video.status === 'questions_failed' && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-md shadow-rose-600/30">
               <AlertTriangle className="w-3.5 h-3.5" />
@@ -247,7 +258,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           {video.status === 'questions_failed' && (
             <div className="mb-3 p-2.5 rounded-xl bg-rose-950/40 border border-rose-800/40 text-rose-300 text-xs">
               <p className="font-semibold mb-1">הסרטון נוסף ללא שאלות AI:</p>
-              <p>{getHebrewFailureReason(video.failure_reason)}</p>
+              <p>{getVideoFailureText(video)}</p>
             </div>
           )}
 

@@ -6,6 +6,7 @@ DELETE /api/admin/videos/{video_id} — delete any shared video, whatever its st
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from server.app.database import get_db
+from server.app.services import video_queue
 from server.app.services.auth_service import get_current_user, is_admin
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -48,5 +49,7 @@ async def admin_delete_video(video_id: str, current_user: dict = Depends(get_cur
     )
     # 3. No tombstone: drop a faulty-video one if it exists, so a re-add starts fresh.
     await db.deleted_videos.delete_many({"youtube_id": youtube_id})
+    # 4. Free its processing slot (no quota refund) and start the payer's next queued video.
+    await video_queue.release_after_admin_delete(db, video)
 
     return {"message": "הסרטון נמחק לכל המשתמשים"}

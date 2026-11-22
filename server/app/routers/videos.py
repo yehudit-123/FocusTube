@@ -3,10 +3,10 @@
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from server.app.database import get_db
-from server.app.models.video import VideoModel, VideoResponseModel
+from server.app.models.video import VideoResponseModel
 from server.app.services.auth_service import get_current_user
-from server.app.services.video_processor import process_video_background
-from server.app.services.video_lookup import recover_stuck_videos
+from server.app.services import video_queue
+from server.app.services.video_lookup import recover_stuck_videos, video_model_for
 
 router = APIRouter(prefix="/api/videos", tags=["videos"])
 
@@ -42,13 +42,27 @@ async def retry_video_processing(
                 detail={"message": f"ניתן לנסות שוב בעוד {remaining} שניות"}
             )
 
-    # Atomically switch status from 'questions_failed' to 'processing'
+    if video.get("status") != "questions_failed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"message": "הסרטון כבר נמצא בעיבוד או שאינו במצב פגום"}
+        )
+
+    # The retrying user pays, and the retry follows the same limits as a new video.
+    await video_queue.precheck_new_processing(db, current_user, video.get("known_duration_seconds"))
+
+    # Atomically switch status from 'questions_failed' to 'queued' (started below if a
+    # slot is free). The previous attempt's reservation was refunded when it failed.
     res = await db.videos.find_one_and_update(
         {"id": video_id, "status": "questions_failed"},
         {"$set": {
-            "status": "processing",
-            "last_retry_at": now
-        }},
+            "status": "queued",
+            "last_retry_at": now,
+            "queued_at": now,
+            "quota_user_id": current_user["id"],
+            "slot_held": False,
+        },
+         "$unset": {"reserved_seconds": "", "window_started_at": "", "quota_refunded": ""}},
         return_document=True
     )
 
@@ -59,10 +73,9 @@ async def retry_video_processing(
             detail={"message": "הסרטון כבר נמצא בעיבוד או שאינו במצב פגום"}
         )
 
-    # Launch background processing
-    background_tasks.add_task(process_video_background, video_id, res["youtube_id"])
-
-    return VideoModel(**res)
+    await video_queue.start_next_for_user(db, current_user["id"])
+    current = await db.videos.find_one({"id": video_id}) or res
+    return video_model_for(current, current_user["id"])
 
 
 @router.get("/{video_id}", response_model=VideoResponseModel)
@@ -75,7 +88,7 @@ async def get_video(
     video = await db.videos.find_one({"id": video_id})
     if not video:
         raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
-    return VideoModel(**video)
+    return video_model_for(video, current_user["id"])
 
 @router.delete("/{video_id}")
 async def delete_failed_video(

@@ -8,6 +8,7 @@ import { User } from '../types';
 import { api, setStoredUser } from '../services/api';
 import { X, Key, Trash2, Camera, Loader2 } from 'lucide-react';
 import { UserAvatar } from '../components/UserAvatar';
+import { QuotaInfo } from '../components/QuotaInfo';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -254,6 +255,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
             {avatarError && <p className="text-xs text-rose-400 mt-1">{avatarError}</p>}
           </div>
+        </div>
+
+        {/* Quota for processing new videos (fetched each time the profile opens) */}
+        <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <h3 className="text-sm font-bold text-white">מכסת עיבוד סרטונים</h3>
+          <QuotaInfo />
         </div>
 
         {/* 1. Update Display Name */}

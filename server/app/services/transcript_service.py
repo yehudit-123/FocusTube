@@ -35,20 +35,32 @@ GEMINI_TRANSCRIPT_TIMEOUT_MS = 600_000
 TRANSCRIPT_PROMPT = """Transcribe the speech in this video, in the language that is spoken. Return ONLY a JSON array. Each item is {"start": <seconds from the start of the video, a number>, "duration": <seconds, a number>, "text": "<the spoken text>"}. Rules: items are consecutive and in chronological order. Each item covers roughly 3 to 10 seconds of speech and ends at a natural phrase boundary, with normal punctuation (periods, question marks) at the end of sentences. Do not summarize, translate, or add anything that was not said. Skip music and silence. If there is no speech, return []."""
 
 
+TRANSCRIPT_SOURCE_YOUTUBE = "youtube"
+TRANSCRIPT_SOURCE_GEMINI = "gemini"
+
+
 def fetch_transcript_with_fallback(youtube_id: str) -> Tuple[Optional[List[Dict[str, Any]]], float]:
     """Same contract as fetch_youtube_transcript: (entries, total_duration) or (None, 0.0).
     Raises TranscriptFallbackError when the Gemini fallback itself fails."""
+    entries, total_duration, _source = fetch_transcript_with_source(youtube_id)
+    return entries, total_duration
+
+
+def fetch_transcript_with_source(youtube_id: str) -> Tuple[Optional[List[Dict[str, Any]]], float, str]:
+    """Like fetch_transcript_with_fallback, plus which path produced the transcript:
+    TRANSCRIPT_SOURCE_YOUTUBE (no Gemini call yet) or TRANSCRIPT_SOURCE_GEMINI."""
     try:
         entries, total_duration = fetch_youtube_transcript(youtube_id)
         if entries and total_duration > 0:
-            return entries, total_duration
+            return entries, total_duration, TRANSCRIPT_SOURCE_YOUTUBE
         logger.warning(f"No YouTube transcript for {youtube_id}; falling back to Gemini.")
     except Exception as e:
         logger.warning(
             f"YouTube transcript fetch failed for {youtube_id} ({type(e).__name__}); falling back to Gemini."
         )
 
-    return _transcribe_with_gemini(youtube_id)
+    entries, total_duration = _transcribe_with_gemini(youtube_id)
+    return entries, total_duration, TRANSCRIPT_SOURCE_GEMINI
 
 
 def _is_number(value: Any) -> bool:

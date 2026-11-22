@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from server.app.config import settings
 from server.app.database import connect_db, close_db, get_db
 from server.app.services.video_lookup import recover_stuck_videos
+from server.app.services import video_queue
 from server.app.routers import auth, users, content, videos, sessions, classes
 from server.app.routers import verify
 from server.app.routers import password_reset
@@ -42,6 +43,12 @@ async def lifespan(app: FastAPI):
     await connect_db()
     # Videos left in 'processing' by a stopped instance are released on startup too.
     await recover_stuck_videos(get_db())
+    # Queued videos survive a restart: start each user's oldest ones while a slot is free.
+    if get_db() is not None:
+        try:
+            await video_queue.resume_all(get_db())
+        except Exception as e:
+            logger.warning(f"Resuming queued videos failed: {type(e).__name__}")
     yield
     await close_db()
 

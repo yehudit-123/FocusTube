@@ -29,8 +29,9 @@ class VideoModel(BaseModel):
     duration_seconds: float
     categories: List[str] = ["אחר"]
     segments: List[VideoSegmentModel] = []
-    status: str = "processing"  # "ready" | "processing" | "questions_failed"
-    failure_reason: Optional[str] = None  # "no_api_key" | "invalid_api_key" | "gemini_unavailable" | "gemini_quota_exceeded" | "no_transcript" | "invalid_ai_response"
+    status: str = "processing"  # "ready" | "processing" | "queued" | "questions_failed"
+    failure_reason: Optional[str] = None  # "no_api_key" | "invalid_api_key" | "gemini_unavailable" | "gemini_quota_exceeded" | "no_transcript" | "invalid_ai_response" | "quota_exceeded" | "video_too_long" | "queue_cancelled"
+    failure_message: Optional[str] = None  # Hebrew text for quota failures (with the numbers)
     processed_at: Optional[datetime] = None
     created_at: datetime
     last_retry_at: Optional[datetime] = None

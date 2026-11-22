@@ -11,9 +11,9 @@ from server.app.database import get_db
 from server.app.models.content import AddContentRequest, ContentItemResponse
 from server.app.models.video import VideoModel
 from server.app.services.auth_service import get_current_user, get_optional_current_user, is_admin
-from server.app.services.youtube_service import extract_youtube_id, fetch_video_metadata
-from server.app.services.video_processor import process_video_background
-from server.app.services.video_lookup import load_video_or_placeholder, recover_stuck_videos
+from server.app.services.youtube_service import extract_youtube_id, fetch_video_details, fetch_video_metadata
+from server.app.services import video_queue
+from server.app.services.video_lookup import load_video_or_placeholder, recover_stuck_videos, video_model_for
 
 router = APIRouter(prefix="/api/content", tags=["content"])
 
@@ -62,7 +62,7 @@ async def add_content(
             id=content_id,
             user_id=user_id,
             video_id=video_id,
-            video=VideoModel(**existing_video),
+            video=video_model_for(existing_video, user_id),
             created_at=now,
             already_exists=True
         )
@@ -71,6 +71,13 @@ async def add_content(
     # every old reference (content links, classes, sessions) works again.
     tombstone = await db.deleted_videos.find_one({"youtube_id": youtube_id})
     video_id = tombstone["video_id"] if tombstone else str(uuid.uuid4())
+
+    # A NEW video costs quota: check what can be known now (duration and live status from
+    # the YouTube Data API, when YOUTUBE_API_KEY is set) before creating anything.
+    details = await fetch_video_details(youtube_id)
+    known_duration = details["duration_seconds"] if details else None
+    await video_queue.precheck_new_processing(
+        db, current_user, known_duration, live=bool(details and details["live"]))
 
     meta = await fetch_video_metadata(youtube_id)
     initial_title = meta.get("title", f"YouTube Video ({youtube_id})")
@@ -82,7 +89,8 @@ async def add_content(
         "duration_seconds": 0.0,
         "categories": ["אחר"],
         "segments": [],
-        "status": "processing",
+        # Queued first; started right below if one of the user's 2 slots is free.
+        "status": "queued",
         "failure_reason": None,
         "processed_at": None,
         "created_at": now,
@@ -91,6 +99,10 @@ async def add_content(
         # again); later adders only get a content link, so these are never overwritten.
         "added_by_user_id": user_id,
         "added_at": now,
+        # Who pays for this processing, and its duration if known already.
+        "quota_user_id": user_id,
+        "queued_at": now,
+        "known_duration_seconds": known_duration,
     }
     await db.videos.insert_one(video_doc)
 
@@ -110,14 +122,15 @@ async def add_content(
             "created_at": now
         })
 
-    # Launch background processing task
-    background_tasks.add_task(process_video_background, video_id, youtube_id)
+    # Start it now if a slot is free (otherwise it waits in the user's queue).
+    await video_queue.start_next_for_user(db, user_id)
+    current_doc = await db.videos.find_one({"id": video_id}) or video_doc
 
     return ContentItemResponse(
         id=content_id,
         user_id=user_id,
         video_id=video_id,
-        video=VideoModel(**video_doc),
+        video=video_model_for(current_doc, user_id),
         created_at=now
     )
 
@@ -154,7 +167,7 @@ async def list_user_content(
                 id=c_id,
                 user_id=user_id,
                 video_id=v["id"],
-                video=VideoModel(**v),
+                video=video_model_for(v, user_id),
                 created_at=v.get("created_at", datetime.now(timezone.utc))
             ))
     else:
@@ -164,7 +177,7 @@ async def list_user_content(
 
         items = []
         for c in user_contents:
-            video_model = await load_video_or_placeholder(db, c["video_id"])
+            video_model = await load_video_or_placeholder(db, c["video_id"], user_id)
             if video_model:
                 items.append(ContentItemResponse(
                     id=c["id"],
@@ -234,7 +247,7 @@ async def get_content_item(
     # Check if it's a library synthetic id (lib-<video_id>) or real content_id
     if content_id.startswith("lib-"):
         video_id = content_id.replace("lib-", "")
-        video_model = await load_video_or_placeholder(db, video_id)
+        video_model = await load_video_or_placeholder(db, video_id, user_id)
         if not video_model:
             raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
         return ContentItemResponse(
@@ -253,7 +266,7 @@ async def get_content_item(
         # Strict user isolation: 404 with generic "לא נמצא"
         raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
 
-    video_model = await load_video_or_placeholder(db, content["video_id"])
+    video_model = await load_video_or_placeholder(db, content["video_id"], user_id)
     if not video_model:
         raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
 

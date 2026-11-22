@@ -218,7 +218,10 @@ class TestReaddAfterAdminDeletion(unittest.TestCase):
         with (
             patch.object(content_module, "get_db", return_value=db),
             patch.object(content_module, "fetch_video_metadata", new=AsyncMock(return_value={"title": "T"})),
-            patch.object(content_module, "process_video_background", new=AsyncMock()),
+            # The queue and the YouTube Data API lookup are tested on their own.
+            patch.object(content_module, "video_queue", new=MagicMock(
+                precheck_new_processing=AsyncMock(), start_next_for_user=AsyncMock())),
+            patch.object(content_module, "fetch_video_details", new=AsyncMock(return_value=None)),
         ):
             r = _app(content_module.router, {"id": "new-adder", "email": "n@example.com"}).post(
                 "/api/content", json={"url_or_id": "dQw4w9WgXcQ"})
