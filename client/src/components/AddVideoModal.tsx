@@ -2,7 +2,7 @@
  * FocusTube - Add YouTube Video Modal
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, getVideoFailureText, notifyQuotaChanged } from '../services/api';
 import { X, Youtube, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -21,6 +21,21 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
   const [error, setError] = useState<string | null>(null);
   const [successInfo, setSuccessInfo] = useState<string | null>(null);
   const [existsInfo, setExistsInfo] = useState<string | null>(null);
+  // The auto-close after a successful add; cancelled when the modal closes or reopens.
+  const closeTimerRef = useRef<number | null>(null);
+
+  // Every open starts clean: no old link, message or error from the previous time.
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setUrl('');
+    setError(null);
+    setSuccessInfo(null);
+    setExistsInfo(null);
+    setIsLoading(false);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,9 +77,8 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
 
       notifyQuotaChanged();
       onVideoAdded(res);
-      setTimeout(() => {
-        setIsLoading(false);
-        setUrl('');
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
         onClose();
       }, 1500);
     } catch (err: any) {
