@@ -102,7 +102,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm"
       dir="rtl"
     >
       <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">

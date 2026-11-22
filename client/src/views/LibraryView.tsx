@@ -218,7 +218,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
       )}
 
       {notice && (
-        <div role="status" className="fixed bottom-6 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+        <div role="status" className="fixed inset-0 z-[200] flex items-center justify-center px-4 pointer-events-none">
           <p className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm shadow-lg backdrop-blur-sm">
             {notice}
           </p>

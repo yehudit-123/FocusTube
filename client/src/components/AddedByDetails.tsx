@@ -101,7 +101,7 @@ export const AddedByDetails: React.FC<AddedByDetailsProps> = ({ contentItem, onA
 
       {isConfirmOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
           onClick={(e) => e.stopPropagation()}
         >
           <div role="alertdialog" aria-modal="true" aria-labelledby={dialogTitleId} className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">

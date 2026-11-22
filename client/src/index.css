@@ -48,8 +48,11 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* "backwards", not "both": keeping the final transform after the fade would make every
+   view a containing block for position: fixed, so popups inside it would be placed
+   against the (long) page instead of the browser window. */
 .animate-fade-in {
-  animation: fade-in 0.25s ease-out both;
+  animation: fade-in 0.25s ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

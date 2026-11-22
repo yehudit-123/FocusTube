@@ -702,7 +702,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
 
       {/* Create Class Modal */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
             <button
               onClick={() => setIsCreateModalOpen(false)}
@@ -820,7 +820,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
 
       {/* Delete Class Confirmation Modal */}
       {isDeleteConfirmOpen && selectedClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-sm bg-slate-900 border border-rose-500/30 rounded-3xl p-6 shadow-2xl space-y-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0">
@@ -863,7 +863,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
 
       {/* Join Class Modal with Privacy Consent Notice (Section 9) */}
       {isJoinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-4">
             <button
               onClick={() => setIsJoinModalOpen(false)}

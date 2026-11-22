@@ -8,7 +8,7 @@ interface RegistrationPromptProps {
 
 export const RegistrationPrompt: React.FC<RegistrationPromptProps> = ({ onRegister, onClose }) => (
   <div
-    className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    className="fixed inset-0 z-[70] flex items-center-safe justify-center overflow-y-auto p-4 bg-black/80 backdrop-blur-sm"
     dir="rtl"
   >
     <section
