@@ -10,7 +10,7 @@ from server.app.config import settings
 from server.app.database import get_db
 from server.app.models.content import AddContentRequest, ContentItemResponse
 from server.app.models.video import VideoModel
-from server.app.services.auth_service import get_current_user, get_optional_current_user
+from server.app.services.auth_service import get_current_user, get_optional_current_user, is_admin
 from server.app.services.youtube_service import extract_youtube_id, fetch_video_metadata
 from server.app.services.video_processor import process_video_background
 from server.app.services.video_lookup import load_video_or_placeholder, recover_stuck_videos
@@ -188,15 +188,9 @@ async def list_user_content(
                 continue
         filtered.append(item)
 
-    if scope == "all" and current_user and _is_admin(current_user):
+    if scope == "all" and current_user and is_admin(current_user):
         return await _admin_library_response(db, filtered, {v["id"]: v for v in all_videos})
     return filtered
-
-
-def _is_admin(user: dict) -> bool:
-    """Listed in ADMIN_EMAILS AND verified (anyone could register with an admin address)."""
-    email = (user.get("email") or "").strip().lower()
-    return bool(email) and user.get("email_verified") is True and email in settings.admin_emails
 
 
 async def _admin_library_response(db, items: List[ContentItemResponse], videos_by_id: dict) -> JSONResponse:

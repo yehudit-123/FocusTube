@@ -16,10 +16,17 @@ from server.app.models.session import (
     PauseEvent
 )
 from server.app.services.auth_service import get_current_user
-from server.app.services.quiz_service import load_session_video
+from server.app.services.quiz_service import VIDEO_REMOVED_MESSAGE, load_session_video
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 PAUSE_POSITION_MATCH_TOLERANCE_SECONDS = 5
+
+
+def _session_title(session: dict) -> str:
+    # The stored title stays in the database; a video deleted for everyone shows this instead.
+    if session.get("video_removed"):
+        return VIDEO_REMOVED_MESSAGE
+    return session.get("video_title", "סרטון")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=SessionResponse)
@@ -312,7 +319,7 @@ async def list_sessions(current_user: dict = Depends(get_current_user)):
             id=s["id"],
             user_id=s["user_id"],
             content_id=s["content_id"],
-            video_title=s.get("video_title", "סרטון"),
+            video_title=_session_title(s),
             youtube_id=s.get("youtube_id", ""),
             started_at=s["started_at"],
             ended_at=s.get("ended_at"),
@@ -341,7 +348,7 @@ async def get_session(
         id=session["id"],
         user_id=session["user_id"],
         content_id=session["content_id"],
-        video_title=session.get("video_title", "סרטון"),
+        video_title=_session_title(session),
         youtube_id=session.get("youtube_id", ""),
         started_at=session["started_at"],
         ended_at=session.get("ended_at"),

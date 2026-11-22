@@ -312,6 +312,10 @@ export const api = {
     }),
 
     // Permanently delete a flawed video (server keeps a tombstone)
+  // Admins only (enforced on the server): delete any video for every user.
+  adminDeleteVideo: (videoId: string) =>
+    request<{ message: string }>(`/api/admin/videos/${encodeURIComponent(videoId)}`, { method: 'DELETE' }),
+
   deleteVideo: (videoId: string) =>
     request<{ message: string }>(`/api/videos/${videoId}`, { method: 'DELETE' }),
   

@@ -71,7 +71,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[100] flex h-[100dvh] items-center-safe justify-center overflow-y-auto p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isLoading) onClose();
       }}

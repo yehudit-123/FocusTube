@@ -14,6 +14,7 @@ interface VideoCardProps {
   onDelete?: (contentId: string) => void;
   onVideoUpdated?: (updatedVideo: Video) => void;
   onVideoDeleted?: (videoId: string) => void;
+  onNotice?: (message: string) => void; // short success message from an admin action
   showDelete?: boolean;
   extraActions?: React.ReactNode; // more buttons in the footer, after "watch"
   disableCardClick?: boolean; // only the footer buttons act; thumbnail and title do nothing
@@ -24,6 +25,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onWatch,
   onDelete,
   onVideoDeleted,
+  onNotice,
   onVideoUpdated,
   showDelete = false,
   extraActions,
@@ -373,7 +375,13 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         </div>
 
         {/* Admins only (main library): who added this video and when */}
-        <AddedByDetails contentItem={contentItem} />
+        <AddedByDetails
+          contentItem={contentItem}
+          onAdminDeleted={(videoId, message) => {
+            onVideoDeleted?.(videoId);
+            onNotice?.(message);
+          }}
+        />
       </div>
     </div>
   );
