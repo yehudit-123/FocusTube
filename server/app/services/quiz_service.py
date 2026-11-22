@@ -19,6 +19,7 @@ FONT_DIR_CANDIDATES = (
     Path("/usr/share/fonts/truetype/dejavu"),
     Path("/usr/share/fonts/dejavu"),
 )
+VIDEO_REMOVED_MESSAGE = "הסרטון הוסר"
 FONT_REGULAR = "FocusTubeDejaVu"
 FONT_BOLD = "FocusTubeDejaVuBold"
 
@@ -42,6 +43,9 @@ async def load_session_video(db, user_id: str, session_id: str, video_id: str | 
     session = await db.sessions.find_one({"id": session_id, "user_id": user_id})
     if not session:
         raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
+    # The video was deleted for everyone (its content link may be gone too).
+    if session.get("video_removed"):
+        raise HTTPException(status_code=404, detail={"message": VIDEO_REMOVED_MESSAGE})
 
     content_id = session.get("content_id", "")
     if content_id.startswith("lib-"):
@@ -57,7 +61,7 @@ async def load_session_video(db, user_id: str, session_id: str, video_id: str | 
 
     video = await db.videos.find_one({"id": session_video_id})
     if not video:
-        raise HTTPException(status_code=404, detail={"message": "לא נמצא"})
+        raise HTTPException(status_code=404, detail={"message": VIDEO_REMOVED_MESSAGE})
     return session, video
 
 

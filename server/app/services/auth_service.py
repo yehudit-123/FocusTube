@@ -15,6 +15,12 @@ ALGORITHM = "HS256"
 security_bearer = HTTPBearer(auto_error=False)
 
 
+def is_admin(user: dict) -> bool:
+    """Listed in ADMIN_EMAILS AND verified (anyone could register with an admin address)."""
+    email = (user.get("email") or "").strip().lower()
+    return bool(email) and user.get("email_verified") is True and email in settings.admin_emails
+
+
 def hash_password(password: str) -> str:
     """Hashes a password with bcrypt salt."""
     salt = bcrypt.gensalt()

@@ -36,6 +36,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('הכל');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   // The last submitted filter: the auto-refresh uses it, not the text still being typed.
   const submittedFilterRef = useRef<{ search: string; category?: string } | null>(null);
 
@@ -91,6 +92,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
     const handleVideoDeleted = (videoId: string) => {
     setItems((prev) => prev.filter((it) => it.video.id !== videoId));
   };
+
+  // Short message after an admin deletion; hides itself after a few seconds.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
@@ -203,8 +211,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
               onVideoUpdated={handleVideoUpdated}
               showDelete={false}
               onVideoDeleted={handleVideoDeleted}
+              onNotice={setNotice}
             />
           ))}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="fixed bottom-6 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+          <p className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm shadow-lg backdrop-blur-sm">
+            {notice}
+          </p>
         </div>
       )}
 
