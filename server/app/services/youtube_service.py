@@ -58,6 +58,54 @@ async def fetch_video_metadata(youtube_id: str) -> Dict[str, Any]:
     }
 
 
+_ISO_DURATION = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
+YOUTUBE_VIDEOS_API = "https://www.googleapis.com/youtube/v3/videos"
+
+
+def parse_iso8601_duration(value: str) -> Optional[int]:
+    """'PT1H2M3S' -> 3723 seconds. None when it cannot be parsed."""
+    match = _ISO_DURATION.match(value or "")
+    if not match or not any(match.groups()):
+        return None
+    days, hours, minutes, seconds = (int(g) if g else 0 for g in match.groups())
+    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+
+
+async def fetch_video_details(youtube_id: str) -> Optional[Dict[str, Any]]:
+    """Duration and live status from the YouTube Data API v3, or None when unknown
+    (no YOUTUBE_API_KEY, timeout, API quota, 4xx/5xx, video not found).
+
+    Returns {"duration_seconds": int | None, "live": bool}. "live" is True for live and
+    upcoming streams. The key is sent in a header, never in the URL (httpx logs URLs).
+    """
+    # Imported here so this module keeps working without settings in tests.
+    from server.app.config import settings
+
+    key = settings.YOUTUBE_API_KEY.strip()
+    if not key:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.get(
+                YOUTUBE_VIDEOS_API,
+                params={"part": "contentDetails,snippet", "id": youtube_id},
+                headers={"X-Goog-Api-Key": key},
+            )
+        if resp.status_code != 200:
+            logger.warning(f"YouTube Data API returned HTTP {resp.status_code}; duration unknown at add time.")
+            return None
+        items = resp.json().get("items") or []
+        if not items:
+            return None
+        item = items[0]
+        live = (item.get("snippet") or {}).get("liveBroadcastContent") in ("live", "upcoming")
+        duration = parse_iso8601_duration((item.get("contentDetails") or {}).get("duration", ""))
+        return {"duration_seconds": duration if duration else None, "live": live}
+    except Exception as e:
+        logger.warning(f"YouTube Data API call failed ({type(e).__name__}); duration unknown at add time.")
+        return None
+
+
 def _pick_transcript(transcript_list):
     """Choose the best transcript: Hebrew manual, Hebrew generated,
     English manual, English generated, then any available."""

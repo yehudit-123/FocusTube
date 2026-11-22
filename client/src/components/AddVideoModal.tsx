@@ -4,9 +4,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { api, getHebrewFailureReason } from '../services/api';
+import { api, getVideoFailureText, notifyQuotaChanged } from '../services/api';
 import { X, Youtube, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ContentItem } from '../types';
+import { QuotaInfo } from './QuotaInfo';
 
 interface AddVideoModalProps {
   isOpen: boolean;
@@ -51,12 +52,15 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
       if (res.already_exists) {
         setExistsInfo('הסרטון כבר קיים במערכת.');
       } else if (res.video.status === 'questions_failed') {
-        const reasonMsg = getHebrewFailureReason(res.video.failure_reason);
+        const reasonMsg = getVideoFailureText(res.video);
         setSuccessInfo(`הסרטון נוסף בהצלחה עם תווית "פגום": ${reasonMsg}`);
+      } else if (res.video.status === 'queued') {
+        setSuccessInfo('הסרטון נוסף לתור, ויעובד כשאחד מהסרטונים שלך שבעיבוד יסתיים (עד 2 בו-זמנית).');
       } else {
         setSuccessInfo('הסרטון נוסף ונשלח לעיבוד שאלות הבנה באמצעות בינה מלאכותית.');
       }
 
+      notifyQuotaChanged();
       onVideoAdded(res);
       setTimeout(() => {
         setIsLoading(false);
@@ -112,6 +116,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
               dir="ltr"
               className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-left"
             />
+            <QuotaInfo className="mt-2" />
           </div>
 
           {error && (

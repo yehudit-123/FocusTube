@@ -8,7 +8,12 @@ import logging
 from datetime import datetime, timezone
 from server.app.database import get_db
 from server.app.services.youtube_service import fetch_video_metadata
-from server.app.services.transcript_service import fetch_transcript_with_fallback, TranscriptFallbackError
+from server.app.services.transcript_service import (
+    TRANSCRIPT_SOURCE_GEMINI,
+    TranscriptFallbackError,
+    fetch_transcript_with_source,
+)
+from server.app.services import video_queue
 from server.app.services.segmentation import segment_transcript, format_segments_for_gemini
 from server.app.services.gemini_service import call_gemini_api
 
@@ -16,12 +21,23 @@ logger = logging.getLogger(__name__)
 
 
 async def process_video_background(video_id: str, youtube_id: str):
-    """Background task to fetch transcript, segment, and generate questions via Gemini."""
+    """Background task to fetch transcript, segment, and generate questions via Gemini.
+    Always ends with video_queue.finish: refund on failure, free the slot, start the next."""
     db = get_db()
     if db is None:
         logger.error("DB connection not available for background processing")
         return
 
+    try:
+        await _process(db, video_id, youtube_id)
+    finally:
+        try:
+            await video_queue.finish(db, video_id)
+        except Exception as e:
+            logger.error(f"Queue/quota bookkeeping failed for video {video_id}: {type(e).__name__}")
+
+
+async def _process(db, video_id: str, youtube_id: str):
     try:
         # 1. Fetch metadata
         meta = await fetch_video_metadata(youtube_id)
@@ -30,7 +46,8 @@ async def process_video_background(video_id: str, youtube_id: str):
         # 2. Fetch transcript
         # Synchronous network call: run in a worker thread so the event loop stays free.
         try:
-            entries, total_duration = await asyncio.to_thread(fetch_transcript_with_fallback, youtube_id)
+            entries, total_duration, transcript_source = await asyncio.to_thread(
+                fetch_transcript_with_source, youtube_id)
         except TranscriptFallbackError as e:
             logger.warning(f"Transcript fallback failed for video {youtube_id}: {e.reason}")
             await db.videos.update_one(
@@ -52,6 +69,26 @@ async def process_video_background(video_id: str, youtube_id: str):
                     "title": title,
                     "status": "questions_failed",
                     "failure_reason": "no_transcript",
+                    "categories": ["אחר"],
+                    "processed_at": datetime.now(timezone.utc)
+                }}
+            )
+            return
+
+        # 2b. Quota, when the duration was not known at add time: checked here, before
+        #     question generation. On the Gemini-fallback path Gemini already transcribed.
+        if transcript_source == TRANSCRIPT_SOURCE_GEMINI:
+            logger.info("Quota checked after the Gemini transcript fallback (path=gemini_fallback).")
+        quota_failure = await video_queue.reserve_after_transcript(db, video_id, total_duration)
+        if quota_failure:
+            reason, message = quota_failure
+            await db.videos.update_one(
+                {"id": video_id},
+                {"$set": {
+                    "title": title,
+                    "status": "questions_failed",
+                    "failure_reason": reason,
+                    "failure_message": message,
                     "categories": ["אחר"],
                     "processed_at": datetime.now(timezone.utc)
                 }}

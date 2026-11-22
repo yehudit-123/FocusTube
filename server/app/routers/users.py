@@ -7,8 +7,18 @@ from server.app.services.email_service import send_email_best_effort
 from server.app.services.notification_emails import build_account_deleted_email
 from server.app.models.user import UserResponse, UpdateUserRequest, ChangePasswordRequest
 from server.app.services.auth_service import get_current_user, hash_password, verify_password
+from server.app.services import video_queue, video_quota
 
 router = APIRouter(prefix="/api/users", tags=["users"])
+
+
+@router.get("/me/quota")
+async def get_my_video_quota(current_user: dict = Depends(get_current_user)):
+    """Quota for processing new videos: {limit_seconds, used_seconds, remaining_seconds,
+    window_resets_at (UTC ISO or null before the first charge), exempt}."""
+    status_ = await video_quota.quota_status(get_db(), current_user)
+    status_["window_resets_at"] = video_quota.iso_utc(status_["window_resets_at"])
+    return status_
 
 AVATAR_MAX_BYTES = 20 * 1024 * 1024  # 20 MB
 AVATAR_ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -145,6 +155,8 @@ async def delete_my_account(background_tasks: BackgroundTasks, current_user: dic
     await db.sessions.delete_many({"user_id": user_id})
     await db.classes.delete_many({"owner_id": user_id})
     await db.classes.update_many({}, {"$pull": {"member_ids": user_id}})
+    # Video quota and processing queue: drop the documents, cancel queued videos.
+    await video_queue.cleanup_for_deleted_user(db, user_id)
 
     if was_verified and email:
         subject, html = build_account_deleted_email(display_name, email)

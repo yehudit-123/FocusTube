@@ -5,7 +5,7 @@
  */
 
 import {
-  User, ContentItem, Video, Session, Classroom, QuizQuestionSet, QuizSubmissionResult,
+  User, ContentItem, Video, Session, Classroom, QuizQuestionSet, QuizSubmissionResult, VideoQuota,
 } from '../types';
 
 // VITE_API_URL undefined -> local default (docker compose / npm run dev).
@@ -32,6 +32,11 @@ export const setStoredUser = (user: User): void => {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 };
 
+// The client's only copy of the contact address, for the fallback quota texts below
+// (used when a video has no failure_message). Server messages use the CONTACT_EMAIL setting.
+const CONTACT_EMAIL = 'focustube.web@gmail.com';
+const withContact = (text: string): string => `${text} אם יש צורך, ניתן לפנות אלינו במייל: ${CONTACT_EMAIL}`;
+
 export const getHebrewFailureReason = (reason?: string | null): string => {
   switch (reason) {
     case 'no_api_key':
@@ -46,9 +51,25 @@ export const getHebrewFailureReason = (reason?: string | null): string => {
       return 'לא נמצא תמלול ביוטיוב עבור סרטון זה (חסר כתוביות).';
     case 'invalid_ai_response':
       return 'התשובה שהתקבלה מהבינה המלאכותית לא תאמה את המבנה הנדרש.';
+    case 'quota_exceeded':
+      return withContact('אין מספיק מכסה לעיבוד הסרטון.');
+    case 'video_too_long':
+      return withContact('הסרטון ארוך מדי לעיבוד במסגרת המכסה.');
+    case 'queue_cancelled':
+      return 'העיבוד בוטל. אפשר לנסות שוב.';
     default:
       return 'אירעה שגיאה בעיבוד השאלות לסרטון זה.';
   }
+};
+
+// The server's own text when it sent one (quota failures carry the numbers), else the generic reason.
+export const getVideoFailureText = (video: { failure_reason?: string | null; failure_message?: string | null }): string =>
+  video.failure_message || getHebrewFailureReason(video.failure_reason);
+
+// Quota display components refetch when this fires (after an add, or a failure that refunds).
+export const QUOTA_CHANGED_EVENT = 'focustube:quota-changed';
+export const notifyQuotaChanged = (): void => {
+  window.dispatchEvent(new CustomEvent(QUOTA_CHANGED_EVENT));
 };
 
 // Check server availability
@@ -193,6 +214,9 @@ export const api = {
 
   getMe: () =>
     request<User>('/api/users/me'),
+
+  getVideoQuota: () =>
+    request<VideoQuota>('/api/users/me/quota'),
 
   updateMe: (data: { display_name?: string }) =>
     request<User>('/api/users/me', { method: 'PATCH', body: JSON.stringify(data) }),

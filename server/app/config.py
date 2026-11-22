@@ -46,6 +46,16 @@ class Settings(BaseSettings):
         """ADMIN_EMAILS as a set of trimmed, lowercased addresses."""
         return frozenset(e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip())
 
+    # Per-user quota for processing NEW videos (admins are exempt).
+    VIDEO_QUOTA_HOURS: float = 4            # users with a verified email
+    VIDEO_QUOTA_HOURS_UNVERIFIED: float = 2
+    VIDEO_QUOTA_WINDOW_HOURS: float = 24    # fixed window from the first charge
+    MAX_QUEUED_PER_USER: int = 10
+    # Shown in the quota and queue messages, so users know who to write to.
+    CONTACT_EMAIL: str = "focustube.web@gmail.com"
+    # Optional: YouTube Data API v3 key, to know a video's duration (and live status) at add time.
+    YOUTUBE_API_KEY: str = ""
+
     @field_validator("GEMINI_BACKEND", mode="before")
     @classmethod
     def _normalize_backend(cls, value):
