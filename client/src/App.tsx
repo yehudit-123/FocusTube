@@ -449,7 +449,15 @@ export default function App() {
               </Route>
               <Route path="history" element={<HistoryView />} />
               <Route path="history/:sessionId" element={<HistoryView />} />
-              <Route path="watch/:contentId" element={<WatchRoute />} />
+              <Route
+                path="watch/:contentId"
+                element={
+                  <WatchRoute
+                    isAuthenticated={Boolean(currentUser)}
+                    onRequireRegistration={handleRequireRegister}
+                  />
+                }
+              />
                             <Route path="quiz" element={<QuizView />} />
             </Route>
           </Route>
@@ -470,7 +478,10 @@ export default function App() {
         </Routes>
       </div>
       {location.pathname !== '/login' && location.pathname !== '/register' && (
-        <Footer onNavigate={navigateToLegal} />
+        <Footer
+          onNavigate={navigateToLegal}
+          showSitemap={location.pathname === '/library'}
+        />
       )}
     </div>
   );

@@ -4,24 +4,27 @@ import { LegalLinks } from './LegalLinks';
 
 interface FooterProps {
   onNavigate: (path: '/privacy' | '/terms') => void;
+  showSitemap?: boolean;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, showSitemap = false }) => {
   return (
     <footer
       dir="rtl"
       className="border-t border-slate-800 bg-slate-900 px-4 py-8 text-sm text-slate-300"
     >
-      <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-2">
-        <nav aria-label="מפת האתר">
-          <h2 className="mb-3 text-sm font-semibold text-white">מפת האתר</h2>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
-            <li><Link to="/library" className="transition-colors hover:text-white">ספרייה</Link></li>
-            <li><Link to="/my-videos" className="transition-colors hover:text-white">הסרטונים שלי</Link></li>
-            <li><Link to="/classes" className="transition-colors hover:text-white">כיתות</Link></li>
-            <li><Link to="/history" className="transition-colors hover:text-white">היסטוריה</Link></li>
-          </ul>
-        </nav>
+      <div className={`mx-auto grid max-w-5xl gap-8 ${showSitemap ? 'sm:grid-cols-2' : ''}`}>
+        {showSitemap && (
+          <nav aria-label="מפת האתר">
+            <h2 className="mb-3 text-sm font-semibold text-white">מפת האתר</h2>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-2">
+              <li><Link to="/library" className="transition-colors hover:text-white">ספרייה</Link></li>
+              <li><Link to="/my-videos" className="transition-colors hover:text-white">הסרטונים שלי</Link></li>
+              <li><Link to="/classes" className="transition-colors hover:text-white">כיתות</Link></li>
+              <li><Link to="/history" className="transition-colors hover:text-white">היסטוריה</Link></li>
+            </ul>
+          </nav>
+        )}
         <nav aria-label="מידע משפטי">
           <h2 className="mb-3 text-sm font-semibold text-white">מידע משפטי</h2>
           <div className="flex flex-wrap gap-2">
