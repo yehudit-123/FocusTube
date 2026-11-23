@@ -8,6 +8,22 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate, showSitemap = false }) => {
+  if (!showSitemap) {
+    return (
+      <footer
+        dir="rtl"
+        className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-xs text-slate-400"
+      >
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+          <span className="shrink-0">© {new Date().getFullYear()} FocusTube</span>
+          <nav aria-label="מידע משפטי" className="flex items-center gap-4">
+            <LegalLinks onNavigate={onNavigate} compact />
+          </nav>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer
       dir="rtl"

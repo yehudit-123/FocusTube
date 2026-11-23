@@ -58,7 +58,7 @@ export const QuizView: React.FC = () => {
   }
 
   return (
-    <main className="min-h-screen w-full bg-slate-950 px-4 py-8 text-slate-100" dir="rtl">
+    <main id="main-content" className="min-h-screen w-full bg-slate-950 px-4 py-8 text-slate-100" dir="rtl" tabIndex={-1}>
       <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-black text-white">מבחן מסכם</h1>
       {quiz && <p className="mt-2 text-slate-400">{quiz.video_title}</p>}
