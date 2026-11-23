@@ -30,6 +30,7 @@ import { TermsView } from './views/TermsView';
 import { ForgotPasswordView } from './views/ForgotPasswordView';
 import { ResetPasswordView } from './views/ResetPasswordView';
 import { QuizView } from './views/QuizView';
+import { AccessibilityWidget } from './components/AccessibilityWidget';
 
 interface AppProps {
   currentUser: User | null;
@@ -109,7 +110,7 @@ function AppLayout({
       {currentUser && !currentUser.email_verified && (
         <VerificationBanner onVerifyClick={() => setIsVerifyModalOpen(true)} />
       )}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1" tabIndex={-1}>
         <Outlet />
       </main>
       {currentUser && (
@@ -315,7 +316,7 @@ export default function App() {
 
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-        <main className="flex-1 flex flex-col">{legalView}</main>
+        <main id="main-content" className="flex-1 flex flex-col" tabIndex={-1}>{legalView}</main>
         <Footer onNavigate={navigateToLegal} />
       </div>
     );
@@ -327,7 +328,7 @@ export default function App() {
     }
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-        <main className="flex-1"><QuizView /></main>
+        <main id="main-content" className="flex-1" tabIndex={-1}><QuizView /></main>
         <Footer onNavigate={navigateToLegal} />
       </div>
     );
@@ -483,6 +484,7 @@ export default function App() {
           showSitemap={location.pathname === '/library'}
         />
       )}
+      <AccessibilityWidget />
     </div>
   );
 }
