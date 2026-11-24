@@ -25,8 +25,16 @@ const LAYOUT_CLASSES: Record<LibraryLayout, string> = {
 };
 const CARD_LAYOUT = { large: 'grid', small: 'compact', rows: 'row' } as const;
 
+// The page number in the URL: a whole number from 1; anything else is page 1.
+const MAX_PAGE = 100000;
+const parsePage = (raw: string | null): number => {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1 ? Math.min(Math.floor(n), MAX_PAGE) : 1;
+};
+
+const ALL_CATEGORIES = 'הכל';
 const CATEGORIES = [
-  'הכל',
+  ALL_CATEGORIES,
   'מתמטיקה',
   'מדעים',
   'שפות',
@@ -51,7 +59,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   const [searchQuery, setSearchQuery] = useState('');
   // The last submitted search: the list uses it, not the text still being typed.
   const [appliedSearch, setAppliedSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('הכל');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // Remembered in this browser.
@@ -59,17 +66,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   const [sort, setSort] = useStoredOption('FocusTube_library_sort', LIBRARY_SORTS.map((s) => s.value), 'newest');
   const listTopRef = useRef<HTMLDivElement>(null);
 
-  // The page lives in the URL (?page=N), so Back after watching a video returns to it.
+  // The page and the category live in the URL (?page=N&category=X), so a reload, Back after
+  // watching a video and a shared link keep them. A bad value falls back to page 1 or "הכל";
+  // a category that is not in the list is still shown and filtered by.
   const [searchParams, setSearchParams] = useSearchParams();
-  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1);
-  const setPage = (next: number, replace = false) => {
+  const page = parsePage(searchParams.get('page'));
+  const selectedCategory = (searchParams.get('category') || '').trim() || ALL_CATEGORIES;
+  const updateParams = (change: (params: URLSearchParams) => void, replace: boolean) => {
     setSearchParams((params) => {
       const updated = new URLSearchParams(params);
-      if (next > 1) updated.set('page', String(next));
-      else updated.delete('page');
+      change(updated);
       return updated;
     }, { replace });
   };
+  const setPage = (next: number, replace = false) =>
+    updateParams((params) => {
+      if (next > 1) params.set('page', String(next));
+      else params.delete('page');
+    }, replace);
 
   const pageSize = LIBRARY_PAGE_SIZES[layout];
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -79,7 +93,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
       pageSize,
       sort,
       search: appliedSearch || undefined,
-      category: selectedCategory === 'הכל' ? undefined : selectedCategory,
+      category: selectedCategory === ALL_CATEGORIES ? undefined : selectedCategory,
     }),
     [page, pageSize, sort, appliedSearch, selectedCategory]
   );
@@ -140,10 +154,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   };
   const handleLayoutChange = (next: LibraryLayout) => changeAndResetPage(() => setLayout(next));
   const handleSortChange = (next: LibrarySort) => changeAndResetPage(() => setSort(next));
+  // One URL update for the category and page 1, in the same transition (one render, one
+  // request). A different category is a new history entry, like a page click; choosing the
+  // current one again only resets the page.
   const handleCategoryChange = (cat: string) =>
-    changeAndResetPage(() => {
-      setSelectedCategory(cat);
+    startTransition(() => {
       setAppliedSearch(searchQuery); // as before: the typed search applies with the category
+      updateParams((params) => {
+        if (cat === ALL_CATEGORIES) params.delete('category');
+        else params.set('category', cat);
+        params.delete('page');
+      }, cat === selectedCategory);
     });
 
   const handleSearchSubmit = (e: React.FormEvent) => {
