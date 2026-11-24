@@ -11,6 +11,7 @@ import { VideoCard } from '../components/VideoCard';
 import { AddVideoModal } from '../components/AddVideoModal';
 import { Search, Plus, Sparkles, AlertCircle, BookOpen } from 'lucide-react';
 import { BlinkingEye } from '../components/BlinkingEye';
+import { CategoryPicker } from '../components/CategoryPicker';
 import { LibraryViewControls } from '../components/LibraryViewControls';
 import { Pagination } from '../components/Pagination';
 import { useStoredOption } from '../hooks/useStoredOption';
@@ -236,23 +237,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           </button>
         </form>
 
-        {/* Categories pills, then the view and sort controls (on their own row on phones) */}
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-          <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => handleCategoryChange(cat)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
-                  selectedCategory === cat
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                    : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+        {/* The current category and its dropdown, then the view and sort controls (they wrap
+            to their own line when the row is too narrow) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CategoryPicker categories={CATEGORIES} value={selectedCategory} onChange={handleCategoryChange} />
           <LibraryViewControls layout={layout} onLayoutChange={handleLayoutChange} sort={sort} onSortChange={handleSortChange} />
         </div>
       </div>
