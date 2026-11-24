@@ -7,6 +7,8 @@ import { Video, ContentItem } from '../types';
 import { Play, RotateCw, Trash2, Clock, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
 import { api, getVideoFailureText, notifyQuotaChanged } from '../services/api';
 import { AddedByDetails } from './AddedByDetails';
+import { IconButton } from './IconButton';
+import { InfoTip } from './InfoTip';
 
 interface VideoCardProps {
   contentItem: ContentItem;
@@ -177,6 +179,150 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   const isSmall = isRow || isCompact; // a small thumbnail: smaller badges and play button
   const badgeSize = isSmall ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
 
+  // Inline confirms, shared by the regular footer and the compact action line.
+  const videoDeleteConfirm = (
+    <div className="flex items-center gap-1">
+      <span className="text-xs text-slate-300">למחוק לצמיתות?</span>
+      <button
+        onClick={handleDeleteVideo}
+        disabled={isDeletingVideo}
+        className="px-2 py-1 rounded text-xs bg-rose-600 text-white font-medium hover:bg-rose-500 disabled:opacity-50"
+      >
+        {isDeletingVideo ? 'מוחק...' : 'אישור'}
+      </button>
+      <button
+        onClick={(e) => { e.stopPropagation(); setShowConfirmVideoDelete(false); }}
+        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white"
+      >
+        ביטול
+      </button>
+    </div>
+  );
+  const removeConfirm = (
+    <div className="flex items-center gap-1">
+      <button
+        onClick={handleDelete}
+        disabled={isDeleting}
+        className="px-2 py-1 rounded text-xs bg-rose-600 text-white font-medium hover:bg-rose-500 transition-colors"
+      >
+        אישור
+      </button>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowConfirmDelete(false);
+        }}
+        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white transition-colors"
+      >
+        ביטול
+      </button>
+    </div>
+  );
+
+  const failureText = video.status === 'questions_failed' ? getVideoFailureText(video) : null;
+  const handleAdminDeleted = (videoId: string, message: string) => {
+    onVideoDeleted?.(videoId);
+    onNotice?.(message);
+  };
+
+  // Small grid and rows: one line of icon-only actions. The failure message and the
+  // "unavailable" note move into tooltips; the admin details become an icon (small grid)
+  // or one truncated line (rows). Same actions, states and confirms as the regular footer.
+  const compactActions = (
+    <div className={`flex flex-wrap items-center gap-1.5 ${isRow ? 'pt-1' : 'pt-2.5 border-t border-slate-800/80'}`}>
+      {failureText && (
+        <InfoTip
+          label="הסרטון נוסף ללא שאלות AI: הצגת הסיבה"
+          content={
+            <>
+              <p className="font-semibold mb-1 text-rose-300">הסרטון נוסף ללא שאלות AI:</p>
+              <p>{failureText}</p>
+            </>
+          }
+          className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-xl text-rose-300 hover:text-white bg-rose-500/10 border border-rose-500/30"
+        >
+          <AlertTriangle className="w-4 h-4" />
+        </InfoTip>
+      )}
+
+      {isUnavailable && (
+        <InfoTip
+          label="הסרטון אינו זמין עקב מחיקה"
+          content={
+            <>
+              <p className="font-semibold mb-1">הסרטון אינו זמין עקב מחיקה</p>
+              <p>אפשר להעלות אותו מחדש או להסיר אותו מהרשימה.</p>
+            </>
+          }
+          className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-xl text-slate-300 bg-slate-800/60 border border-slate-700"
+        >
+          <AlertTriangle className="w-4 h-4" />
+        </InfoTip>
+      )}
+
+      <IconButton
+        label="צפה ולמד"
+        tone="primary"
+        disabled={isUnavailable}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!isUnavailable) onWatch(contentItem);
+        }}
+      >
+        <Play className="w-3.5 h-3.5 fill-current" />
+      </IconButton>
+
+      {extraActions}
+
+      {video.status === 'questions_failed' && (
+        <IconButton
+          label={retrySecondsRemaining > 0 ? `ניתן לנסות שוב בעוד ${retrySecondsRemaining} שניות` : 'נסה שוב ליצור שאלות'}
+          tone="amber"
+          disabled={isRetrying || retrySecondsRemaining > 0}
+          onClick={handleRetry}
+        >
+          <RotateCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
+          {retrySecondsRemaining > 0 && <span>{retrySecondsRemaining}</span>}
+        </IconButton>
+      )}
+
+      {canDeleteVideo && (
+        showConfirmVideoDelete ? (
+          videoDeleteConfirm
+        ) : (
+          <IconButton
+            label="מחק סרטון פגום"
+            tone="rose"
+            onClick={(e) => { e.stopPropagation(); setShowConfirmVideoDelete(true); }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </IconButton>
+        )
+      )}
+
+      {isUnavailable && (
+        <IconButton label={isReuploading ? 'מעלה...' : 'העלה מחדש'} tone="amber" disabled={isReuploading} onClick={handleReupload}>
+          <RotateCw className={`w-3.5 h-3.5 ${isReuploading ? 'animate-spin' : ''}`} />
+        </IconButton>
+      )}
+
+      {showDelete && (
+        showConfirmDelete ? (
+          removeConfirm
+        ) : (
+          <IconButton
+            label="הסר מהסרטונים שלי"
+            onClick={(e) => { e.stopPropagation(); setShowConfirmDelete(true); }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </IconButton>
+        )
+      )}
+
+      <AddedByDetails contentItem={contentItem} onAdminDeleted={handleAdminDeleted} variant={isRow ? 'inline' : 'icon'} />
+    </div>
+  );
+
   return (
     <div className={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700/80 transition-all flex group shadow-lg ${isRow ? 'flex-row' : 'flex-col'}`}>
       {/* Thumbnail area */}
@@ -268,7 +414,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           </h3>
 
           {/* Failure reason explanation if questions failed */}
-          {video.status === 'questions_failed' && (
+          {video.status === 'questions_failed' && !isSmall && (
             <div className="mb-3 p-2.5 rounded-xl bg-rose-950/40 border border-rose-800/40 text-rose-300 text-xs">
               <p className="font-semibold mb-1">הסרטון נוסף ללא שאלות AI:</p>
               <p>{getVideoFailureText(video)}</p>
@@ -284,13 +430,14 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           )}
         </div>
 
-          {isUnavailable && (
+          {isUnavailable && !isSmall && (
             <div className="mb-3 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-300 text-xs">
               <p className="font-semibold mb-1">הסרטון אינו זמין עקב מחיקה</p>
               <p>אפשר להעלות אותו מחדש או להסיר אותו מהרשימה.</p>
             </div>
           )}
 
+        {isSmall ? compactActions : (<>
         {/* Card Footer Actions */}
         <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -321,22 +468,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
                         {canDeleteVideo && (
               showConfirmVideoDelete ? (
-                <div className="flex items-center gap-1">
-                  <span className="text-xs text-slate-300">למחוק לצמיתות?</span>
-                  <button
-                    onClick={handleDeleteVideo}
-                    disabled={isDeletingVideo}
-                    className="px-2 py-1 rounded text-xs bg-rose-600 text-white font-medium hover:bg-rose-500 disabled:opacity-50"
-                  >
-                    {isDeletingVideo ? 'מוחק...' : 'אישור'}
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setShowConfirmVideoDelete(false); }}
-                    className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white"
-                  >
-                    ביטול
-                  </button>
-                </div>
+                videoDeleteConfirm
               ) : (
                 <button
                   onClick={(e) => { e.stopPropagation(); setShowConfirmVideoDelete(true); }}
@@ -364,24 +496,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           {showDelete && (
             <div>
               {showConfirmDelete ? (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={handleDelete}
-                    disabled={isDeleting}
-                    className="px-2 py-1 rounded text-xs bg-rose-600 text-white font-medium hover:bg-rose-500 transition-colors"
-                  >
-                    אישור
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowConfirmDelete(false);
-                    }}
-                    className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white transition-colors"
-                  >
-                    ביטול
-                  </button>
-                </div>
+                removeConfirm
               ) : (
                 <button
                   onClick={(e) => {
@@ -406,6 +521,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             onNotice?.(message);
           }}
         />
+        </>)}
       </div>
     </div>
   );
