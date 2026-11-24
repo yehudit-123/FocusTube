@@ -88,9 +88,14 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
   const formatDuration = (seconds: number) => {
     if (!seconds || seconds <= 0) return '0:00';
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
+    const total = Math.floor(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const ss = `${s < 10 ? '0' : ''}${s}`;
+    // 1 hour or more: h:mm:ss (1:20:05); otherwise m:ss as before.
+    if (h > 0) return `${h}:${m < 10 ? '0' : ''}${m}:${ss}`;
+    return `${m}:${ss}`;
   };
 
   const handleRetry = async (e: React.MouseEvent) => {

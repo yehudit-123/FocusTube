@@ -37,6 +37,16 @@ async def process_video_background(video_id: str, youtube_id: str):
             logger.error(f"Queue/quota bookkeeping failed for video {video_id}: {type(e).__name__}")
 
 
+async def _store_transcript_duration(db, video_id: str, total_duration: float) -> None:
+    """Store the transcript's duration for display, unless the real one from the YouTube
+    Data API is already stored (at add time or by the admin backfill). Atomic: the
+    condition is in the filter. Segmentation, Gemini and the quota use total_duration."""
+    await db.videos.update_one(
+        {"id": video_id, "duration_source": {"$ne": "youtube"}},
+        {"$set": {"duration_seconds": total_duration, "duration_source": "transcript"}},
+    )
+
+
 async def _process(db, video_id: str, youtube_id: str):
     try:
         # 1. Fetch metadata
@@ -123,6 +133,8 @@ async def _process(db, video_id: str, youtube_id: str):
             expected_segment_count=len(segments)
         )
 
+        await _store_transcript_duration(db, video_id, total_duration)
+
         if failure_reason or not ai_data:
             logger.warning(f"AI generation failed for video {video_id}: {failure_reason}")
             # Construct fallback segment representations without questions
@@ -142,7 +154,6 @@ async def _process(db, video_id: str, youtube_id: str):
                 {"id": video_id},
                 {"$set": {
                     "title": title,
-                    "duration_seconds": total_duration,
                     "segments": saved_segments,
                     "status": "questions_failed",
                     "failure_reason": failure_reason,
@@ -172,7 +183,6 @@ async def _process(db, video_id: str, youtube_id: str):
             {"id": video_id},
             {"$set": {
                 "title": title,
-                "duration_seconds": total_duration,
                 "categories": ai_data.get("categories", ["אחר"]),
                 "segments": final_segments,
                 "status": "ready",

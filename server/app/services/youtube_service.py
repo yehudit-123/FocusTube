@@ -106,6 +106,56 @@ async def fetch_video_details(youtube_id: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+YOUTUBE_BATCH_SIZE = 50  # videos.list accepts up to 50 ids per call (1 API unit per call)
+
+
+class YouTubeLookupError(Exception):
+    """A batch lookup could not be done. `message` is safe to log and return: it never
+    contains the key."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
+
+
+async def fetch_durations_batch(youtube_ids: List[str]) -> Dict[str, int]:
+    """Real durations for up to 50 videos in one videos.list call: {youtube_id: seconds}.
+
+    Videos YouTube does not return (private, deleted) or without a duration (live) are
+    simply missing from the result. Raises YouTubeLookupError when there is no key or the
+    call fails. The key is sent in a header, never in the URL (httpx logs URLs).
+    """
+    from server.app.config import settings
+
+    if len(youtube_ids) > YOUTUBE_BATCH_SIZE:
+        raise ValueError("At most 50 ids per call")
+    key = settings.YOUTUBE_API_KEY.strip()
+    if not key:
+        raise YouTubeLookupError("YOUTUBE_API_KEY is not set on the server.")
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                YOUTUBE_VIDEOS_API,
+                params={"part": "contentDetails", "id": ",".join(youtube_ids),
+                        "maxResults": YOUTUBE_BATCH_SIZE},
+                headers={"X-Goog-Api-Key": key},
+            )
+    except Exception as e:
+        raise YouTubeLookupError(f"YouTube Data API call failed ({type(e).__name__}).")
+    if resp.status_code != 200:
+        raise YouTubeLookupError(f"YouTube Data API returned HTTP {resp.status_code}.")
+    try:
+        items = resp.json().get("items") or []
+    except Exception as e:
+        raise YouTubeLookupError(f"YouTube Data API returned an invalid response ({type(e).__name__}).")
+    durations = {}
+    for item in items:
+        seconds = parse_iso8601_duration((item.get("contentDetails") or {}).get("duration", ""))
+        if item.get("id") and seconds:
+            durations[item["id"]] = seconds
+    return durations
+
+
 def _pick_transcript(transcript_list):
     """Choose the best transcript: Hebrew manual, Hebrew generated,
     English manual, English generated, then any available."""

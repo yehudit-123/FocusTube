@@ -86,7 +86,10 @@ async def add_content(
         "id": video_id,
         "youtube_id": youtube_id,
         "title": initial_title,
-        "duration_seconds": 0.0,
+        # The real duration from the YouTube Data API when known (shown on the card while
+        # queued/processing/failed too); otherwise the processor fills in the transcript's.
+        "duration_seconds": float(known_duration) if known_duration else 0.0,
+        "duration_source": "youtube" if known_duration else None,
         "categories": ["אחר"],
         "segments": [],
         # Queued first; started right below if one of the user's 2 slots is free.

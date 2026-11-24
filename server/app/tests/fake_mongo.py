@@ -121,7 +121,14 @@ class _Cursor:
         self._docs = docs
 
     def sort(self, key, direction=1):
-        self._docs.sort(key=lambda d: _norm(d.get(key)), reverse=direction == -1)
+        # One key, or a list of (key, direction) like Motor. Missing/None sorts first
+        # ascending (last descending), as in Mongo.
+        keys = key if isinstance(key, list) else [(key, direction)]
+        for k, d in reversed(keys):  # stable sorts, least significant key first
+            missing = [doc for doc in self._docs if doc.get(k) is None]
+            present = [doc for doc in self._docs if doc.get(k) is not None]
+            present.sort(key=lambda doc: _norm(doc.get(k)), reverse=d == -1)
+            self._docs = missing + present if d == 1 else present + missing
         return self
 
     async def to_list(self, length=None):
