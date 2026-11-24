@@ -7,13 +7,8 @@ import React, { useState } from 'react';
 import { AlertTriangle, Trash2, UserRound } from 'lucide-react';
 import { ContentItem } from '../types';
 import { api } from '../services/api';
+import { parseServerDate } from '../utils/serverDate';
 import { InfoTip } from './InfoTip';
-
-// Mongo datetimes come back without a time zone: treat them as UTC.
-const parseServerDate = (value: string): Date => {
-  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(value);
-  return new Date(hasZone ? value : `${value}Z`);
-};
 
 // dd.mm.yyyy hh:mm in Israel time.
 const formatIsraelDateTime = (value: string): string | null => {

@@ -7,6 +7,7 @@ import { Video, ContentItem } from '../types';
 import { Play, RotateCw, Trash2, Clock, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
 import { api, getVideoFailureText, notifyQuotaChanged } from '../services/api';
 import { AddedByDetails } from './AddedByDetails';
+import { parseServerDate } from '../utils/serverDate';
 import { IconButton } from './IconButton';
 import { InfoTip } from './InfoTip';
 
@@ -86,7 +87,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     return () => window.clearInterval(intervalId);
   }, [video.status]);
 
-  const retryTimestamp = video.last_retry_at ? Date.parse(video.last_retry_at) : NaN;
+  // UTC without a time zone, like every server datetime (Date.parse would read it as local time).
+  const retryTimestamp = video.last_retry_at ? parseServerDate(video.last_retry_at).getTime() : NaN;
   const retryAvailableAt = cooldownUntil ?? (Number.isNaN(retryTimestamp) ? null : retryTimestamp + 60000);
   const retrySecondsRemaining = retryAvailableAt
     ? Math.max(0, Math.ceil((retryAvailableAt - now) / 1000))
