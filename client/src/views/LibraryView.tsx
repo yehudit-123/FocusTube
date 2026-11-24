@@ -2,7 +2,7 @@
  * FocusTube - Library View (כל הסרטונים)
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { startTransition, useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ContentItem } from '../types';
 import { api } from '../services/api';
@@ -127,28 +127,27 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
     if (!isLoading && page > totalPages) setPage(totalPages, true);
   }, [isLoading, page, totalPages]);
 
-  // A different view, sort, search or category starts again from page 1.
-  const resetToFirstPage = () => {
-    if (page !== 1) setPage(1, true);
+  // A different view, sort, search or category starts again from page 1. The router applies
+  // the URL change in a transition, so the other updates go in the same transition: one
+  // render and one request for page 1, not first a request for the old page. Always reset
+  // (not only when `page` here is above 1): a page click may still be pending in the URL.
+  const changeAndResetPage = (update: () => void) => {
+    startTransition(() => {
+      update();
+      setPage(1, true);
+    });
   };
-  const handleLayoutChange = (next: LibraryLayout) => {
-    setLayout(next);
-    resetToFirstPage();
-  };
-  const handleSortChange = (next: LibrarySort) => {
-    setSort(next);
-    resetToFirstPage();
-  };
-  const handleCategoryChange = (cat: string) => {
-    setSelectedCategory(cat);
-    setAppliedSearch(searchQuery); // as before: the typed search applies with the category
-    resetToFirstPage();
-  };
+  const handleLayoutChange = (next: LibraryLayout) => changeAndResetPage(() => setLayout(next));
+  const handleSortChange = (next: LibrarySort) => changeAndResetPage(() => setSort(next));
+  const handleCategoryChange = (cat: string) =>
+    changeAndResetPage(() => {
+      setSelectedCategory(cat);
+      setAppliedSearch(searchQuery); // as before: the typed search applies with the category
+    });
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAppliedSearch(searchQuery);
-    resetToFirstPage();
+    changeAndResetPage(() => setAppliedSearch(searchQuery));
   };
 
   const handlePageChange = (next: number) => {
