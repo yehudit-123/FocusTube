@@ -3,6 +3,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ContentItem } from '../types';
 import { api } from '../services/api';
 import { useAutoRefresh, keepIfSame } from '../hooks/useAutoRefresh';
@@ -11,8 +12,9 @@ import { AddVideoModal } from '../components/AddVideoModal';
 import { Search, Plus, Sparkles, AlertCircle, BookOpen } from 'lucide-react';
 import { BlinkingEye } from '../components/BlinkingEye';
 import { LibraryViewControls } from '../components/LibraryViewControls';
+import { Pagination } from '../components/Pagination';
 import { useStoredOption } from '../hooks/useStoredOption';
-import { LIBRARY_LAYOUTS, LIBRARY_SORTS, LibraryLayout, sortLibraryItems } from '../utils/librarySort';
+import { LIBRARY_LAYOUTS, LIBRARY_PAGE_SIZES, LIBRARY_SORTS, LibraryLayout, LibrarySort } from '../utils/librarySort';
 
 // Grid per view. Large is the original layout; small is denser but stays readable on phones.
 const LAYOUT_CLASSES: Record<LibraryLayout, string> = {
@@ -42,61 +44,126 @@ interface LibraryViewProps {
 
 export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthenticated }) => {
   const [items, setItems] = useState<ContentItem[]>([]);
+  const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  // The last submitted search: the list uses it, not the text still being typed.
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('הכל');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // The last submitted filter: the auto-refresh uses it, not the text still being typed.
-  const submittedFilterRef = useRef<{ search: string; category?: string } | null>(null);
   // Remembered in this browser.
   const [layout, setLayout] = useStoredOption('FocusTube_library_layout', LIBRARY_LAYOUTS, 'large');
   const [sort, setSort] = useStoredOption('FocusTube_library_sort', LIBRARY_SORTS.map((s) => s.value), 'newest');
-  // Sorted at render, so refreshed and newly added videos always land in the right place.
-  const sortedItems = useMemo(() => sortLibraryItems(items, sort), [items, sort]);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
-  const fetchVideos = async () => {
-    const filter = {
-      search: searchQuery,
-      category: selectedCategory === 'הכל' ? undefined : selectedCategory,
-    };
-    submittedFilterRef.current = filter;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await api.getContent({ scope: 'all', ...filter });
-      setItems(data);
-    } catch (err: any) {
-      setError(err?.message || 'אירעה שגיאה בטעינת ספריית הסרטונים');
-    } finally {
-      setIsLoading(false);
-    }
+  // The page lives in the URL (?page=N), so Back after watching a video returns to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1);
+  const setPage = (next: number, replace = false) => {
+    setSearchParams((params) => {
+      const updated = new URLSearchParams(params);
+      if (next > 1) updated.set('page', String(next));
+      else updated.delete('page');
+      return updated;
+    }, { replace });
   };
 
-  useEffect(() => {
-    fetchVideos();
-  }, [selectedCategory]);
+  const pageSize = LIBRARY_PAGE_SIZES[layout];
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const query = useMemo(
+    () => ({
+      page,
+      pageSize,
+      sort,
+      search: appliedSearch || undefined,
+      category: selectedCategory === 'הכל' ? undefined : selectedCategory,
+    }),
+    [page, pageSize, sort, appliedSearch, selectedCategory]
+  );
+  // The query of the list on screen; a response for an older query is ignored.
+  const queryRef = useRef(query);
+  queryRef.current = query;
 
-  // Silent refresh: no spinner, and errors are left for the next tick.
-  useAutoRefresh(async () => {
-    const filter = submittedFilterRef.current;
-    if (!filter || isLoading) return;
-    const data = await api.getContent({ scope: 'all', ...filter });
-    // A newer search was submitted meanwhile: its own fetch owns the list.
-    if (submittedFilterRef.current !== filter) return;
-    setItems((prev) => keepIfSame(prev, data));
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
     setError(null);
+    api.getLibraryPage(query)
+      .then((data) => {
+        if (!active) return;
+        setItems(data.items);
+        setTotal(data.total);
+      })
+      .catch((err: any) => {
+        if (active) setError(err?.message || 'אירעה שגיאה בטעינת ספריית הסרטונים');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [query]);
+
+  // Fetch the current page again without a spinner; errors are left for the next tick.
+  const refreshSilently = async () => {
+    const current = queryRef.current;
+    const data = await api.getLibraryPage(current);
+    if (queryRef.current !== current) return; // the page, sort or filter changed meanwhile
+    setItems((prev) => keepIfSame(prev, data.items));
+    setTotal(data.total);
+    setError(null);
+  };
+
+  useAutoRefresh(async () => {
+    if (isLoading) return;
+    await refreshSilently();
   }, { enabled: !isAddModalOpen });
+
+  // Videos were removed and this page is now past the end: go to the last page.
+  useEffect(() => {
+    if (!isLoading && page > totalPages) setPage(totalPages, true);
+  }, [isLoading, page, totalPages]);
+
+  // A different view, sort, search or category starts again from page 1.
+  const resetToFirstPage = () => {
+    if (page !== 1) setPage(1, true);
+  };
+  const handleLayoutChange = (next: LibraryLayout) => {
+    setLayout(next);
+    resetToFirstPage();
+  };
+  const handleSortChange = (next: LibrarySort) => {
+    setSort(next);
+    resetToFirstPage();
+  };
+  const handleCategoryChange = (cat: string) => {
+    setSelectedCategory(cat);
+    setAppliedSearch(searchQuery); // as before: the typed search applies with the category
+    resetToFirstPage();
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchVideos();
+    setAppliedSearch(searchQuery);
+    resetToFirstPage();
+  };
+
+  const handlePageChange = (next: number) => {
+    setPage(next);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleVideoAdded = (newItem: ContentItem) => {
-    // An already-existing video comes back from the server as the same item: move it to the top instead of duplicating it.
-    setItems((prev) => [newItem, ...prev.filter((it) => it.video.id !== newItem.video.id)]);
+    // Shown at once at the top (newest first), then page 1 is fetched again from the server.
+    // An already-existing video comes back as the same item: no duplicate.
+    if (page === 1 && sort === 'newest' && !query.search && !query.category) {
+      setItems((prev) => [newItem, ...prev.filter((it) => it.video.id !== newItem.video.id)]);
+    }
+    if (page !== 1) setPage(1);
+    else refreshSilently().catch(() => undefined);
   };
 
   const handleVideoUpdated = (updatedVideo: any) => {
@@ -105,8 +172,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
     );
   };
 
-    const handleVideoDeleted = (videoId: string) => {
+  const handleVideoDeleted = (videoId: string) => {
     setItems((prev) => prev.filter((it) => it.video.id !== videoId));
+    refreshSilently().catch(() => undefined); // the next video moves up from the next page
   };
 
   // Short message after an admin deletion; hides itself after a few seconds.
@@ -147,8 +215,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
         )}
       </div>
 
-      {/* Search and Category Filters */}
-      <div className="space-y-4">
+      {/* Search and Category Filters (a page change scrolls back here) */}
+      <div ref={listTopRef} className="space-y-4 scroll-mt-24">
         {/* Search bar */}
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
@@ -175,7 +243,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => handleCategoryChange(cat)}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
@@ -186,7 +254,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
               </button>
             ))}
           </div>
-          <LibraryViewControls layout={layout} onLayoutChange={setLayout} sort={sort} onSortChange={setSort} />
+          <LibraryViewControls layout={layout} onLayoutChange={handleLayoutChange} sort={sort} onSortChange={handleSortChange} />
         </div>
       </div>
 
@@ -198,7 +266,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           <AlertCircle className="w-6 h-6 shrink-0" />
           <p>{error}</p>
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && total === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center bg-slate-900/60 border border-slate-800/80 rounded-3xl p-8 space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center">
             <BookOpen className="w-8 h-8" />
@@ -221,19 +289,22 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           )}
         </div>
       ) : (
-        <div className={LAYOUT_CLASSES[layout]}>
-          {sortedItems.map((item) => (
-            <VideoCard
-              key={item.id}
-              layout={CARD_LAYOUT[layout]}
-              contentItem={item}
-              onWatch={onWatchVideo}
-              onVideoUpdated={handleVideoUpdated}
-              showDelete={false}
-              onVideoDeleted={handleVideoDeleted}
-              onNotice={setNotice}
-            />
-          ))}
+        <div className="space-y-8">
+          <div className={LAYOUT_CLASSES[layout]}>
+            {items.map((item) => (
+              <VideoCard
+                key={item.id}
+                layout={CARD_LAYOUT[layout]}
+                contentItem={item}
+                onWatch={onWatchVideo}
+                onVideoUpdated={handleVideoUpdated}
+                showDelete={false}
+                onVideoDeleted={handleVideoDeleted}
+                onNotice={setNotice}
+              />
+            ))}
+          </div>
+          <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
         </div>
       )}
 

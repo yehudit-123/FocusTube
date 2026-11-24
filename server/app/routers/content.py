@@ -1,14 +1,15 @@
 """Content endpoints (User <-> Video links)."""
 
+import re
 import uuid
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from server.app.config import settings
 from server.app.database import get_db
-from server.app.models.content import AddContentRequest, ContentItemResponse
+from server.app.models.content import AddContentRequest, ContentItemResponse, LibraryPageResponse
 from server.app.models.video import VideoModel
 from server.app.services.auth_service import get_current_user, get_optional_current_user, is_admin
 from server.app.services.youtube_service import extract_youtube_id, fetch_video_details, fetch_video_metadata
@@ -212,6 +213,10 @@ async def list_user_content(
 
 async def _admin_library_response(db, items: List[ContentItemResponse], videos_by_id: dict) -> JSONResponse:
     """The same entries as everyone gets, plus who added each video and when (admins only)."""
+    return JSONResponse(content=await _admin_library_entries(db, items, videos_by_id))
+
+
+async def _admin_library_entries(db, items: List[ContentItemResponse], videos_by_id: dict) -> list:
     adder_ids = {
         videos_by_id[item.video_id].get("added_by_user_id")
         for item in items
@@ -236,7 +241,94 @@ async def _admin_library_response(db, items: List[ContentItemResponse], videos_b
         else:
             entry["added_by_email"] = emails_by_id.get(adder_id) if adder_id else None
         payload.append(entry)
-    return JSONResponse(content=payload)
+    return payload
+
+
+# Library page sizes are set by the client (30/50/40 per view); this caps them.
+LIBRARY_MAX_PAGE_SIZE = 50
+_KNOWN_DURATION = {"duration_seconds": {"$gt": 0}}
+_UNKNOWN_DURATION = {"duration_seconds": {"$not": {"$gt": 0}}}  # 0, null or missing
+
+
+def _library_filter(search: Optional[str], category: Optional[str]) -> dict:
+    """The same matching as GET /api/content: a case-insensitive substring of the title
+    or of any category, and an exact category."""
+    flt = {}
+    query = (search or "").strip()
+    if query:
+        pattern = {"$regex": re.escape(query), "$options": "i"}
+        flt["$or"] = [{"title": pattern}, {"categories": pattern}]
+    if category and category != "הכל":
+        flt["categories"] = category
+    return flt
+
+
+async def _library_page_docs(db, flt: dict, sort: str, skip: int, limit: int) -> list:
+    """One page of video documents. Equal values are ordered by id, so pages are stable.
+    By length, videos with an unknown duration come last in both directions (newest first
+    among themselves): the page is taken from the known ones, then from the unknown ones."""
+    if sort in ("newest", "oldest"):
+        order = [("created_at", -1), ("id", 1)] if sort == "newest" else [("created_at", 1), ("id", -1)]
+        return await db.videos.find(flt).sort(order).skip(skip).limit(limit).to_list(length=limit)
+
+    direction = 1 if sort == "shortest" else -1
+    known = {**flt, **_KNOWN_DURATION}
+    known_total = await db.videos.count_documents(known)
+    docs = []
+    if skip < known_total:
+        docs = await db.videos.find(known).sort(
+            [("duration_seconds", direction), ("created_at", -1), ("id", 1)]
+        ).skip(skip).limit(limit).to_list(length=limit)
+    rest = limit - len(docs)
+    if rest > 0:
+        docs += await db.videos.find({**flt, **_UNKNOWN_DURATION}).sort(
+            [("created_at", -1), ("id", 1)]
+        ).skip(max(0, skip - known_total)).limit(rest).to_list(length=rest)
+    return docs
+
+
+@router.get("/library", response_model=LibraryPageResponse)
+async def library_page(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=1, le=LIBRARY_MAX_PAGE_SIZE),
+    sort: Literal["newest", "oldest", "shortest", "longest"] = Query("newest"),
+    search: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    current_user: Optional[dict] = Depends(get_optional_current_user),
+):
+    """One page of the main library: filtered, sorted and counted in the database, so
+    every video is reachable however many there are. Open to guests, like scope=all.
+    A page past the end has no items and the real total."""
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail={"message": "שירות מסד הנתונים אינו זמין"})
+    user_id = current_user["id"] if current_user else None
+    await recover_stuck_videos(db)
+
+    flt = _library_filter(search, category)
+    total = await db.videos.count_documents(flt)
+    docs = await _library_page_docs(db, flt, sort, (page - 1) * page_size, page_size)
+
+    # The viewer's own content ids, for the videos on this page only.
+    video_to_content_id = {}
+    if user_id and docs:
+        async for c in db.content.find({"user_id": user_id, "video_id": {"$in": [v["id"] for v in docs]}}):
+            video_to_content_id[c["video_id"]] = c["id"]
+
+    items = [
+        ContentItemResponse(
+            id=video_to_content_id.get(v["id"], f"lib-{v['id']}"),
+            user_id=user_id,
+            video_id=v["id"],
+            video=video_model_for(v, user_id),
+            created_at=v.get("created_at", datetime.now(timezone.utc)),
+        )
+        for v in docs
+    ]
+    if current_user and is_admin(current_user):
+        entries = await _admin_library_entries(db, items, {v["id"]: v for v in docs})
+        return JSONResponse(content={"items": entries, "total": total, "page": page, "page_size": page_size})
+    return LibraryPageResponse(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get("/{content_id}", response_model=ContentItemResponse)

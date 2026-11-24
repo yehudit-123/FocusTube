@@ -1,14 +1,15 @@
 """A tiny in-memory stand-in for the Motor collections used by the quota and queue code.
 
 It implements only what those modules use, with Mongo's semantics for them:
-query operators ($lt, $lte, $gt, $gte, $in, $ne, $not, $or), missing fields, update
+query operators ($lt, $lte, $gt, $gte, $in, $ne, $not, $or, $regex), array fields, missing fields, update
 operators ($set, $unset, $inc), single-stage update pipelines ($cond, $add, $subtract,
-$max, $lte), sort, return_document, a unique _id, and async cursors. Each call is applied
+$max, $lte), sort/skip/limit, return_document, a unique _id, and async cursors. Each call is applied
 in one step, like a single Mongo operation on one document.
 """
 
 import asyncio
 import copy
+import re
 from datetime import datetime, timezone
 
 from pymongo.errors import DuplicateKeyError
@@ -39,7 +40,14 @@ def _cmp(op, actual, expected):
 def _match_value(actual, cond):
     if isinstance(cond, dict) and cond and all(k.startswith("$") for k in cond):
         for op, expected in cond.items():
-            if op in ("$lt", "$lte", "$gt", "$gte"):
+            if op == "$options":
+                continue
+            if op == "$regex":
+                flags = re.IGNORECASE if "i" in cond.get("$options", "") else 0
+                values = actual if isinstance(actual, list) else [actual]  # any array element
+                if not any(isinstance(v, str) and re.search(expected, v, flags) for v in values):
+                    return False
+            elif op in ("$lt", "$lte", "$gt", "$gte"):
                 if not _cmp(op, actual, expected):
                     return False
             elif op == "$in":
@@ -56,6 +64,8 @@ def _match_value(actual, cond):
         return True
     if actual is _MISSING:
         return cond is None
+    if isinstance(actual, list) and not isinstance(cond, list):
+        return any(_norm(v) == _norm(cond) for v in actual)  # an array matches its elements
     return _norm(actual) == _norm(cond)
 
 
@@ -129,6 +139,15 @@ class _Cursor:
             present = [doc for doc in self._docs if doc.get(k) is not None]
             present.sort(key=lambda doc: _norm(doc.get(k)), reverse=d == -1)
             self._docs = missing + present if d == 1 else present + missing
+        return self
+
+    def skip(self, n):
+        self._docs = self._docs[n:]
+        return self
+
+    def limit(self, n):
+        if n:  # 0 means no limit, as in Mongo
+            self._docs = self._docs[:n]
         return self
 
     async def to_list(self, length=None):
