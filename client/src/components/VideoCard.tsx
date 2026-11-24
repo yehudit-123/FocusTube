@@ -18,6 +18,9 @@ interface VideoCardProps {
   showDelete?: boolean;
   extraActions?: React.ReactNode; // more buttons in the footer, after "watch"
   disableCardClick?: boolean; // only the footer buttons act; thumbnail and title do nothing
+  // 'grid': the regular card. 'compact': smaller, for dense grids. 'row': full width, the
+  // thumbnail on one side and the details beside it.
+  layout?: 'grid' | 'compact' | 'row';
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -30,6 +33,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   showDelete = false,
   extraActions,
   disableCardClick = false,
+  layout = 'grid',
 }) => {
   const { video } = contentItem;
   const [isRetrying, setIsRetrying] = useState(false);
@@ -168,11 +172,15 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   };
 
   const handleCardWatch = disableCardClick ? undefined : () => onWatch(contentItem);
+  const isRow = layout === 'row';
+  const isCompact = layout === 'compact';
+  const isSmall = isRow || isCompact; // a small thumbnail: smaller badges and play button
+  const badgeSize = isSmall ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700/80 transition-all flex flex-col group shadow-lg">
+    <div className={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700/80 transition-all flex group shadow-lg ${isRow ? 'flex-row' : 'flex-col'}`}>
       {/* Thumbnail area */}
-      <div className={`relative aspect-video bg-slate-950 overflow-hidden ${disableCardClick ? '' : 'cursor-pointer'}`} onClick={handleCardWatch}>
+      <div className={`relative aspect-video bg-slate-950 overflow-hidden ${isRow ? 'w-36 sm:w-64 shrink-0 self-start' : ''} ${disableCardClick ? '' : 'cursor-pointer'}`} onClick={handleCardWatch}>
         <img
           src={`https://img.youtube.com/vi/${video.youtube_id}/hqdefault.jpg`}
           alt={video.title}
@@ -184,36 +192,36 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Play overlay button */}
         <div className={`absolute inset-0 flex items-center justify-center opacity-0 transition-opacity ${disableCardClick ? '' : 'group-hover:opacity-100'}`}>
-          <div className="w-14 h-14 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-xl shadow-indigo-600/40 backdrop-blur-sm transform scale-90 group-hover:scale-100 transition-transform">
-            <Play className="w-6 h-6 fill-current mr-0.5" />
+          <div className={`${isSmall ? 'w-10 h-10' : 'w-14 h-14'} rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-xl shadow-indigo-600/40 backdrop-blur-sm transform scale-90 group-hover:scale-100 transition-transform`}>
+            <Play className={`${isSmall ? 'w-4 h-4' : 'w-6 h-6'} fill-current mr-0.5`} />
           </div>
         </div>
 
         {/* Status Badges */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+        <div className={`absolute flex items-center gap-1.5 ${isSmall ? 'top-1.5 right-1.5' : 'top-3 right-3'}`}>
           {video.status === 'ready' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/90 text-white shadow-md backdrop-blur-sm">
+            <span className={`inline-flex items-center gap-1 ${badgeSize} rounded-full font-semibold bg-emerald-500/90 text-white shadow-md backdrop-blur-sm`}>
               <CheckCircle className="w-3.5 h-3.5" />
               <span>מוכן עם שאלות</span>
             </span>
           )}
 
           {video.status === 'processing' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/90 text-white shadow-md backdrop-blur-sm animate-pulse">
+            <span className={`inline-flex items-center gap-1 ${badgeSize} rounded-full font-semibold bg-amber-500/90 text-white shadow-md backdrop-blur-sm animate-pulse`}>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               <span>מעבד שאלות...</span>
             </span>
           )}
 
           {video.status === 'queued' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700/90 text-slate-100 shadow-md backdrop-blur-sm">
+            <span className={`inline-flex items-center gap-1 ${badgeSize} rounded-full font-semibold bg-slate-700/90 text-slate-100 shadow-md backdrop-blur-sm`}>
               <Clock className="w-3.5 h-3.5" />
               <span>ממתין בתור</span>
             </span>
           )}
 
           {video.status === 'questions_failed' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-md shadow-rose-600/30">
+            <span className={`inline-flex items-center gap-1 ${badgeSize} rounded-full font-bold bg-rose-600 text-white shadow-md shadow-rose-600/30`}>
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>פגום</span>
             </span>
@@ -230,10 +238,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       </div>
 
       {/* Card Content */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
+      <div className={`flex-1 min-w-0 flex flex-col justify-between ${isSmall ? 'p-3' : 'p-4'}`}>
         <div>
-          {/* Categories */}
-          <div className="flex flex-wrap gap-1.5 mb-2">
+          {/* Categories (hidden on phones in the small layouts, to keep them readable) */}
+          <div className={`flex-wrap gap-1.5 mb-2 ${isSmall ? 'hidden sm:flex' : 'flex'}`}>
             {video.categories && video.categories.length > 0 ? (
               video.categories.map((cat, idx) => (
                 <span
@@ -252,7 +260,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
           {/* Title */}
           <h3
-            className={`text-base font-bold text-white line-clamp-2 mb-2 ${disableCardClick ? '' : 'hover:text-indigo-300 transition-colors cursor-pointer'}`}
+            className={`${isCompact ? 'text-sm' : 'text-base'} font-bold text-white line-clamp-2 mb-2 ${disableCardClick ? '' : 'hover:text-indigo-300 transition-colors cursor-pointer'}`}
             onClick={handleCardWatch}
             title={video.title}
           >

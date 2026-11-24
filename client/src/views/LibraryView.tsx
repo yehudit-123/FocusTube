@@ -2,7 +2,7 @@
  * FocusTube - Library View (כל הסרטונים)
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ContentItem } from '../types';
 import { api } from '../services/api';
 import { useAutoRefresh, keepIfSame } from '../hooks/useAutoRefresh';
@@ -10,6 +10,17 @@ import { VideoCard } from '../components/VideoCard';
 import { AddVideoModal } from '../components/AddVideoModal';
 import { Search, Plus, Sparkles, AlertCircle, BookOpen } from 'lucide-react';
 import { BlinkingEye } from '../components/BlinkingEye';
+import { LibraryViewControls } from '../components/LibraryViewControls';
+import { useStoredOption } from '../hooks/useStoredOption';
+import { LIBRARY_LAYOUTS, LIBRARY_SORTS, LibraryLayout, sortLibraryItems } from '../utils/librarySort';
+
+// Grid per view. Large is the original layout; small is denser but stays readable on phones.
+const LAYOUT_CLASSES: Record<LibraryLayout, string> = {
+  large: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6',
+  small: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4',
+  rows: 'flex flex-col gap-3',
+};
+const CARD_LAYOUT = { large: 'grid', small: 'compact', rows: 'row' } as const;
 
 const CATEGORIES = [
   'הכל',
@@ -39,6 +50,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   const [notice, setNotice] = useState<string | null>(null);
   // The last submitted filter: the auto-refresh uses it, not the text still being typed.
   const submittedFilterRef = useRef<{ search: string; category?: string } | null>(null);
+  // Remembered in this browser.
+  const [layout, setLayout] = useStoredOption('FocusTube_library_layout', LIBRARY_LAYOUTS, 'large');
+  const [sort, setSort] = useStoredOption('FocusTube_library_sort', LIBRARY_SORTS.map((s) => s.value), 'newest');
+  // Sorted at render, so refreshed and newly added videos always land in the right place.
+  const sortedItems = useMemo(() => sortLibraryItems(items, sort), [items, sort]);
 
   const fetchVideos = async () => {
     const filter = {
@@ -153,21 +169,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           </button>
         </form>
 
-        {/* Categories pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
-                selectedCategory === cat
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        {/* Categories pills, then the view and sort controls (on their own row on phones) */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
+                  selectedCategory === cat
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                    : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <LibraryViewControls layout={layout} onLayoutChange={setLayout} sort={sort} onSortChange={setSort} />
         </div>
       </div>
 
@@ -202,10 +221,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item) => (
+        <div className={LAYOUT_CLASSES[layout]}>
+          {sortedItems.map((item) => (
             <VideoCard
               key={item.id}
+              layout={CARD_LAYOUT[layout]}
               contentItem={item}
               onWatch={onWatchVideo}
               onVideoUpdated={handleVideoUpdated}
