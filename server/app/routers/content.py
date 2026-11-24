@@ -155,8 +155,9 @@ async def list_user_content(
     await recover_stuck_videos(db)
 
     if scope == "all":
-        # Library view: all available videos
-        all_videos_cursor = db.videos.find({})
+        # Library view: all available videos, newest first (before the 200 limit, so the
+        # newest videos are always included).
+        all_videos_cursor = db.videos.find({}).sort("created_at", -1)
         all_videos = await all_videos_cursor.to_list(length=200)
         
         # Map user's existing content to associate content_id if exists

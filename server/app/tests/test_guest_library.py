@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 def _cursor(docs):
     cursor = MagicMock()
     cursor.to_list = AsyncMock(return_value=docs)
+    cursor.sort = MagicMock(return_value=cursor)
     return cursor
 
 
