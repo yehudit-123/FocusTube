@@ -5,8 +5,9 @@
  */
 
 import {
-  User, ContentItem, Video, Session, Classroom, QuizQuestionSet, QuizSubmissionResult, VideoQuota,
+  User, ContentItem, Video, Session, Classroom, QuizQuestionSet, QuizSubmissionResult, VideoQuota, LibraryPage,
 } from '../types';
+import type { LibrarySort } from '../utils/librarySort';
 
 // VITE_API_URL undefined -> local default (docker compose / npm run dev).
 // VITE_API_URL = ''      -> same origin: requests go to relative paths like '/api/...'
@@ -289,6 +290,18 @@ export const api = {
     if (params?.scope) query.append('scope', params.scope);
     const qs = query.toString() ? `?${query.toString()}` : '';
     return request<ContentItem[]>(`/api/content${qs}`);
+  },
+
+  // One page of the main library, filtered, sorted and counted on the server.
+  getLibraryPage: (params: { page: number; pageSize: number; sort: LibrarySort; search?: string; category?: string }) => {
+    const query = new URLSearchParams({
+      page: String(params.page),
+      page_size: String(params.pageSize),
+      sort: params.sort,
+    });
+    if (params.search) query.append('search', params.search);
+    if (params.category) query.append('category', params.category);
+    return request<LibraryPage>(`/api/content/library?${query.toString()}`);
   },
 
   getContentItem: (contentId: string) =>

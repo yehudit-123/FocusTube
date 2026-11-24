@@ -88,6 +88,14 @@ export interface ContentItem {
   added_at?: string | null;
 }
 
+// One page of the main library (GET /api/content/library).
+export interface LibraryPage {
+  items: ContentItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
 export interface SessionReading {
   position_seconds: number;
   score: number;

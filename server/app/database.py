@@ -25,6 +25,8 @@ async def connect_db():
         await db.users.create_index("email", unique=True)
         # 2. Videos collection: unique youtube_id
         await db.videos.create_index("youtube_id", unique=True)
+        #    and the library's newest/oldest order (oldest is this order exactly reversed)
+        await db.videos.create_index([("created_at", -1), ("id", 1)])
         # 3. Content collection: user_id + video_id
         await db.content.create_index([("user_id", 1), ("video_id", 1)])
         # 4. Sessions collection: user_id, content_id

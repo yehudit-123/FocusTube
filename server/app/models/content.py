@@ -17,3 +17,11 @@ class ContentItemResponse(BaseModel):
     video: VideoResponseModel
     created_at: datetime
     already_exists: bool = False
+
+
+class LibraryPageResponse(BaseModel):
+    """One page of the main library (GET /api/content/library)."""
+    items: List[ContentItemResponse]
+    total: int
+    page: int
+    page_size: int
