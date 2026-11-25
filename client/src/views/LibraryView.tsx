@@ -15,15 +15,16 @@ import { CategoryPicker } from '../components/CategoryPicker';
 import { LibraryViewControls } from '../components/LibraryViewControls';
 import { Pagination } from '../components/Pagination';
 import { useStoredOption } from '../hooks/useStoredOption';
-import { LIBRARY_LAYOUTS, LIBRARY_PAGE_SIZES, LIBRARY_SORTS, LibraryLayout, LibrarySort } from '../utils/librarySort';
-
-// Grid per view. Large is the original layout; small is denser but stays readable on phones.
-const LAYOUT_CLASSES: Record<LibraryLayout, string> = {
-  large: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6',
-  small: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4',
-  rows: 'flex flex-col gap-3',
-};
-const CARD_LAYOUT = { large: 'grid', small: 'compact', rows: 'row' } as const;
+import {
+  CARD_LAYOUT,
+  LAYOUT_CLASSES,
+  LIBRARY_LAYOUT_KEY,
+  LIBRARY_LAYOUTS,
+  LIBRARY_PAGE_SIZES,
+  LIBRARY_SORTS,
+  LibraryLayout,
+  LibrarySort,
+} from '../utils/librarySort';
 
 // The page number in the URL: a whole number from 1; anything else is page 1.
 const MAX_PAGE = 100000;
@@ -62,7 +63,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // Remembered in this browser.
-  const [layout, setLayout] = useStoredOption('FocusTube_library_layout', LIBRARY_LAYOUTS, 'large');
+  const [layout, setLayout] = useStoredOption(LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, 'large');
   const [sort, setSort] = useStoredOption('FocusTube_library_sort', LIBRARY_SORTS.map((s) => s.value), 'newest');
   const listTopRef = useRef<HTMLDivElement>(null);
 

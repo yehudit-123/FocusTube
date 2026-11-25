@@ -1,5 +1,6 @@
 /**
  * FocusTube - view switcher (large grid / small grid / rows) and sort select for a video list.
+ * Without `sort` and `onSortChange` only the view switcher is shown.
  */
 
 import React from 'react';
@@ -15,8 +16,8 @@ const LAYOUT_BUTTONS: { value: LibraryLayout; label: string; Icon: React.Compone
 interface LibraryViewControlsProps {
   layout: LibraryLayout;
   onLayoutChange: (layout: LibraryLayout) => void;
-  sort: LibrarySort;
-  onSortChange: (sort: LibrarySort) => void;
+  sort?: LibrarySort;
+  onSortChange?: (sort: LibrarySort) => void;
 }
 
 export const LibraryViewControls: React.FC<LibraryViewControlsProps> = ({
@@ -26,7 +27,7 @@ export const LibraryViewControls: React.FC<LibraryViewControlsProps> = ({
   onSortChange,
 }) => (
   <div className="flex items-center gap-2 shrink-0">
-    <select
+    {sort && onSortChange && (<select
       value={sort}
       onChange={(e) => onSortChange(e.target.value as LibrarySort)}
       aria-label="מיון הסרטונים"
@@ -38,7 +39,7 @@ export const LibraryViewControls: React.FC<LibraryViewControlsProps> = ({
           {option.label}
         </option>
       ))}
-    </select>
+    </select>)}
 
     {/* Joined buttons in one pill; the selected one only gets a different background. */}
     <div role="group" aria-label="תצוגת הסרטונים" className="inline-flex h-9 rounded-full border border-slate-700 bg-slate-900 overflow-hidden">
