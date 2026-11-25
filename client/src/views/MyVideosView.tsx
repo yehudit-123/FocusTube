@@ -2,7 +2,7 @@
  * FocusTube - My Videos View (הסרטונים שלי)
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ContentItem } from '../types';
 import { api } from '../services/api';
 import { useAutoRefresh, keepIfSame } from '../hooks/useAutoRefresh';
@@ -10,6 +10,10 @@ import { VideoCard } from '../components/VideoCard';
 import { AddVideoModal } from '../components/AddVideoModal';
 import { Plus, Video as VideoIcon, AlertCircle } from 'lucide-react';
 import { BlinkingEye } from '../components/BlinkingEye';
+import { LibraryViewControls } from '../components/LibraryViewControls';
+import { useStoredOption } from '../hooks/useStoredOption';
+import { CARD_LAYOUT, LAYOUT_CLASSES, LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, LIBRARY_SORTS } from '../utils/librarySort';
+import { sortMyVideos } from '../utils/myVideosSort';
 
 interface MyVideosViewProps {
   onWatchVideo: (item: ContentItem) => void;
@@ -20,6 +24,10 @@ export const MyVideosView: React.FC<MyVideosViewProps> = ({ onWatchVideo }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // Remembered in this browser: the view is shared with the library, the sort is this page's.
+  const [layout, setLayout] = useStoredOption(LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, 'large');
+  const [sort, setSort] = useStoredOption('FocusTube_my_videos_sort', LIBRARY_SORTS.map((s) => s.value), 'newest');
+  const sortedItems = useMemo(() => sortMyVideos(items, sort), [items, sort]);
 
   const fetchMyVideos = async () => {
     setIsLoading(true);
@@ -120,18 +128,24 @@ export const MyVideosView: React.FC<MyVideosViewProps> = ({ onWatchVideo }) => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item) => (
-            <VideoCard
-              key={item.id}
-              contentItem={item}
-              onWatch={onWatchVideo}
-              onDelete={handleVideoDeleted}
-              onVideoUpdated={handleVideoUpdated}
-              showDelete={true}
-              onVideoDeleted={refreshMyVideosQuietly}
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <LibraryViewControls layout={layout} onLayoutChange={setLayout} sort={sort} onSortChange={setSort} />
+          </div>
+          <div className={LAYOUT_CLASSES[layout]}>
+            {sortedItems.map((item) => (
+              <VideoCard
+                key={item.id}
+                layout={CARD_LAYOUT[layout]}
+                contentItem={item}
+                onWatch={onWatchVideo}
+                onDelete={handleVideoDeleted}
+                onVideoUpdated={handleVideoUpdated}
+                showDelete={true}
+                onVideoDeleted={refreshMyVideosQuietly}
+              />
+            ))}
+          </div>
         </div>
       )}
 

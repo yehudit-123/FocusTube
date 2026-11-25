@@ -9,8 +9,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ContentItem, Video } from '../../types';
 import { VideoCard } from '../VideoCard';
+import { IconButton } from '../IconButton';
+import { LibraryViewControls } from '../LibraryViewControls';
 import { ActionNotice, ClassNotice } from './ActionNotice';
+import { useStoredOption } from '../../hooks/useStoredOption';
+import { CARD_LAYOUT, LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, LibraryLayout } from '../../utils/librarySort';
 import { AlertTriangle, BarChart3, Loader2, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+
+// Grid per view in this narrow panel (about 750px on a desktop). Large is the original
+// layout; small is at most 3 per row; the class order is kept in every view.
+const LAYOUT_CLASSES: Record<LibraryLayout, string> = {
+  large: 'grid grid-cols-1 sm:grid-cols-2 gap-4',
+  small: 'grid grid-cols-2 sm:grid-cols-3 gap-3',
+  rows: 'flex flex-col gap-3',
+};
 
 export interface ClassVideoEntry {
   contentId: string; // the id stored in the class (may differ from item.id)
@@ -56,6 +68,9 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
   const isTeacherOwner = canManage && isTeacherClass;
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
+  // The same saved view as the main library and My videos.
+  const [layout, setLayout] = useStoredOption(LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, 'large');
+  const isLarge = layout === 'large';
 
   // The add-video list shows only while searching: close it on a click outside the
   // search area (clicks on its "add" buttons keep it open).
@@ -148,81 +163,118 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
           {canManage ? 'עדיין לא נוספו סרטונים לכיתה. חפשו סרטון בתיבה למעלה כדי להוסיף.' : 'עדיין לא נוספו סרטונים לכיתה.'}
         </p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {classVideos.map((entry) => {
-            const { contentId, item, removed } = entry;
-            // The teacher keeps a deleted or soft-removed video (and its data) until
-            // removing it for good. A deleted video shows the more severe label.
-            const isDeletedForTeacher = isTeacherOwner && item.video.status === 'deleted';
-            const isRemovedForTeacher = isTeacherOwner && removed;
-            const fadedLabel = isDeletedForTeacher ? 'סרטון שנמחק' : isRemovedForTeacher ? 'הוסר מהכיתה' : null;
-            return (
-              <div key={contentId} className="relative space-y-2">
-                <div className={fadedLabel ? 'opacity-60' : undefined}>
-                  <VideoCard
-                    contentItem={{ ...item, id: `lib-${item.video.id}` }}
-                    onWatch={onWatch}
-                    onVideoUpdated={onVideoUpdated}
-                    disableCardClick={isTeacherClass}
-                    extraActions={(onOpenVideoStats || fadedLabel) && (
-                      <>
-                        {onOpenVideoStats && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenVideoStats(contentId)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium"
-                          >
-                            <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
-                            <span>נתוני צפייה</span>
-                          </button>
-                        )}
-                        {isRemovedForTeacher && (
-                          <button
-                            type="button"
-                            onClick={() => onRestoreVideo(contentId)}
-                            disabled={isBusy}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 disabled:opacity-50"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>שחזר לכיתה</span>
-                          </button>
-                        )}
-                        {fadedLabel && (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmPurge(entry)}
-                            disabled={isBusy}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>מחק לצמיתות מהכיתה</span>
-                          </button>
-                        )}
-                      </>
-                    )}
-                  />
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <LibraryViewControls layout={layout} onLayoutChange={setLayout} />
+          </div>
+          <div className={LAYOUT_CLASSES[layout]}>
+            {classVideos.map((entry) => {
+              const { contentId, item, removed } = entry;
+              // The teacher keeps a deleted or soft-removed video (and its data) until
+              // removing it for good. A deleted video shows the more severe label.
+              const isDeletedForTeacher = isTeacherOwner && item.video.status === 'deleted';
+              const isRemovedForTeacher = isTeacherOwner && removed;
+              const fadedLabel = isDeletedForTeacher ? 'סרטון שנמחק' : isRemovedForTeacher ? 'הוסר מהכיתה' : null;
+              // Teacher class: first step, hide from the students. Student group: remove.
+              const handleRemove = () => (isTeacherOwner ? onSoftRemoveVideo(contentId) : onRemoveVideo(contentId));
+              // Small grid and rows: the class actions join the card's icon line (with the same
+              // labels as tooltips), instead of buttons and a label over the thumbnail.
+              const compactClassActions = (
+                <>
+                  {fadedLabel && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/90 text-slate-200 border border-slate-600">
+                      {fadedLabel}
+                    </span>
+                  )}
+                  {onOpenVideoStats && (
+                    <IconButton label="נתוני צפייה" onClick={() => onOpenVideoStats(contentId)}>
+                      <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
+                    </IconButton>
+                  )}
+                  {isRemovedForTeacher && (
+                    <IconButton label="שחזר לכיתה" tone="emerald" disabled={isBusy} onClick={() => onRestoreVideo(contentId)}>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </IconButton>
+                  )}
+                  {fadedLabel ? (
+                    <IconButton label="מחק לצמיתות מהכיתה" tone="rose" disabled={isBusy} onClick={() => setConfirmPurge(entry)}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </IconButton>
+                  ) : canManage && (
+                    <IconButton label={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'} tone="rose" disabled={isBusy} onClick={handleRemove}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </IconButton>
+                  )}
+                </>
+              );
+              return (
+                <div key={contentId} className="relative space-y-2">
+                  <div className={fadedLabel ? 'opacity-60' : undefined}>
+                    <VideoCard
+                      contentItem={{ ...item, id: `lib-${item.video.id}` }}
+                      layout={CARD_LAYOUT[layout]}
+                      onWatch={onWatch}
+                      onVideoUpdated={onVideoUpdated}
+                      disableCardClick={isTeacherClass}
+                      extraActions={!isLarge ? compactClassActions : (onOpenVideoStats || fadedLabel) && (
+                        <>
+                          {onOpenVideoStats && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenVideoStats(contentId)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium"
+                            >
+                              <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
+                              <span>נתוני צפייה</span>
+                            </button>
+                          )}
+                          {isRemovedForTeacher && (
+                            <button
+                              type="button"
+                              onClick={() => onRestoreVideo(contentId)}
+                              disabled={isBusy}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 disabled:opacity-50"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>שחזר לכיתה</span>
+                            </button>
+                          )}
+                          {fadedLabel && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmPurge(entry)}
+                              disabled={isBusy}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>מחק לצמיתות מהכיתה</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                    />
+                  </div>
+                  {!isLarge ? null : fadedLabel ? (
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-slate-200 border border-slate-600">
+                      {fadedLabel}
+                    </span>
+                  ) : canManage && (
+                    <button
+                      type="button"
+                      onClick={handleRemove}
+                      disabled={isBusy}
+                      className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
+                      title={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'}
+                      aria-label={`הסר את ${item.video.title} מהכיתה`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                  <ActionNotice notice={notice} anchor={`video:${contentId}`} />
                 </div>
-                {fadedLabel ? (
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-slate-200 border border-slate-600">
-                    {fadedLabel}
-                  </span>
-                ) : canManage && (
-                  // Teacher class: first step, hide from the students. Student group: remove.
-                  <button
-                    type="button"
-                    onClick={() => (isTeacherOwner ? onSoftRemoveVideo(contentId) : onRemoveVideo(contentId))}
-                    disabled={isBusy}
-                    className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
-                    title={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'}
-                    aria-label={`הסר את ${item.video.title} מהכיתה`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-                <ActionNotice notice={notice} anchor={`video:${contentId}`} />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
