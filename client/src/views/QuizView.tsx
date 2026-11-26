@@ -8,6 +8,14 @@ export const QuizView: React.FC = () => {
   const [params] = useSearchParams();
   const videoId = params.get('videoId');
   const sessionId = params.get('sessionId');
+  // Or a video of a teacher class, for its owner: practice only, nothing is saved.
+  const classId = params.get('classId');
+  const contentId = params.get('contentId');
+  const isClassPractice = !!(classId && contentId);
+  const loadQuiz = () =>
+    isClassPractice ? api.getClassVideoQuiz(classId!, contentId!) : api.getVideoQuiz(videoId!, sessionId!);
+  const submitQuiz = (chosen: number[]) =>
+    isClassPractice ? api.submitClassVideoQuiz(classId!, contentId!, chosen) : api.submitVideoQuiz(videoId!, sessionId!, chosen);
   const [quiz, setQuiz] = useState<QuizQuestionSet | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<QuizSubmissionResult | null>(null);
@@ -16,22 +24,22 @@ export const QuizView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!videoId || !sessionId) {
+    if (!isClassPractice && (!videoId || !sessionId)) {
       setError('חסרים פרטי המבחן');
       setIsLoading(false);
       return;
     }
-    api.getVideoQuiz(videoId, sessionId)
+    loadQuiz()
       .then((data) => {
         setQuiz(data);
         setAnswers(Array(data.questions.length).fill(-1));
       })
       .catch((err: any) => setError(err?.message || 'לא ניתן לטעון את המבחן'))
       .finally(() => setIsLoading(false));
-  }, [videoId, sessionId]);
+  }, [videoId, sessionId, classId, contentId]);
 
   const submit = async () => {
-    if (!videoId || !sessionId || !quiz) return;
+    if (!quiz) return;
     if (answers.some((answer) => answer < 0)) {
       setError('יש לענות על כל השאלות');
       return;
@@ -39,7 +47,7 @@ export const QuizView: React.FC = () => {
     setIsSubmitting(true);
     setError(null);
     try {
-      setResult(await api.submitVideoQuiz(videoId, sessionId, answers));
+      setResult(await submitQuiz(answers));
     } catch (err: any) {
       setError(err?.message || 'לא ניתן לשלוח את המבחן');
     } finally {
@@ -62,6 +70,9 @@ export const QuizView: React.FC = () => {
       <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-black text-white">מבחן מסכם</h1>
       {quiz && <p className="mt-2 text-slate-400">{quiz.video_title}</p>}
+      {isClassPractice && (
+        <p className="mt-2 text-sm text-indigo-300">מבחן תרגול: התשובות והציון אינם נשמרים.</p>
+      )}
 
       {!result && quiz && (
         <div className="mt-6 space-y-5">

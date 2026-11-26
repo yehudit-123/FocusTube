@@ -97,6 +97,9 @@ export class ApiError extends Error {
   }
 }
 
+const classVideoQuizPath = (classId: string, contentId: string) =>
+  `/api/classes/${encodeURIComponent(classId)}/videos/${encodeURIComponent(contentId)}/quiz`;
+
 async function requestPdf(endpoint: string): Promise<Blob> {
   const token = getStoredToken();
   const res = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -347,6 +350,23 @@ export const api = {
     request<{ message: string }>(`/api/videos/${videoId}/quiz/email?session_id=${encodeURIComponent(sessionId)}`, {
       method: 'POST',
     }),
+
+  // The same options for the owner of a teacher class, for a video of the class: no session,
+  // and the exam is practice only (nothing is saved).
+  getClassVideoQuiz: (classId: string, contentId: string) =>
+    request<QuizQuestionSet>(classVideoQuizPath(classId, contentId)),
+
+  submitClassVideoQuiz: (classId: string, contentId: string, answers: number[]) =>
+    request<QuizSubmissionResult>(`${classVideoQuizPath(classId, contentId)}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    }),
+
+  downloadClassVideoQuizPdf: (classId: string, contentId: string) =>
+    requestPdf(`${classVideoQuizPath(classId, contentId)}/pdf`),
+
+  emailClassVideoQuizPdf: (classId: string, contentId: string) =>
+    request<{ message: string }>(`${classVideoQuizPath(classId, contentId)}/email`, { method: 'POST' }),
 
     // Permanently delete a flawed video (server keeps a tombstone)
   // Admins only (enforced on the server): delete any video for every user.

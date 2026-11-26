@@ -1,6 +1,5 @@
 """Session-scoped quiz endpoints."""
 
-from html import escape
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,8 +8,14 @@ from fastapi.responses import Response
 
 from server.app.database import get_db
 from server.app.services.auth_service import get_current_user
-from server.app.services.email_service import EmailNotConfigured, send_email
-from server.app.services.quiz_service import create_quiz_pdf, flatten_questions, load_session_video
+from server.app.services.quiz_service import (
+    create_quiz_pdf,
+    email_quiz_pdf,
+    flatten_questions,
+    load_session_video,
+    quiz_results,
+    require_verified_email,
+)
 
 router = APIRouter(prefix="/api/videos", tags=["quizzes"])
 
@@ -67,20 +72,7 @@ async def submit_video_quiz(
     questions = flatten_questions(video)
     if not questions:
         raise HTTPException(status_code=404, detail={"message": "לא נמצאו שאלות עבור הסרטון"})
-    if len(req.answers) != len(questions):
-        raise HTTPException(status_code=422, detail={"message": "יש לבחור תשובה לכל השאלות"})
-
-    results = [
-        {
-            "question": question["question"],
-            "options": question["options"],
-            "selected_index": selected_index,
-            "correct_index": question["correct_index"],
-            "is_correct": selected_index == question["correct_index"],
-        }
-        for question, selected_index in zip(questions, req.answers)
-    ]
-    correct_count = sum(result["is_correct"] for result in results)
+    result = quiz_results(questions, req.answers)
     updated = await db.sessions.update_one(
         {
             "id": session_id,
@@ -92,11 +84,7 @@ async def submit_video_quiz(
     if not updated.modified_count:
         raise HTTPException(status_code=409, detail={"message": "המבחן כבר הוגש"})
 
-    return {
-        "score": correct_count,
-        "total": len(questions),
-        "results": results,
-    }
+    return result
 
 
 async def _load_pdf(video_id: str, session_id: str, user_id: str):
@@ -136,29 +124,7 @@ async def email_video_quiz_pdf(
     session_id: str = Query(...),
     current_user: dict = Depends(get_current_user),
 ):
-    if current_user.get("email_verified") is not True:
-        raise HTTPException(
-            status_code=403,
-            detail={"message": "המייל שלך לא מאומת, האם תרצה להוריד את הקובץ?"},
-        )
-
+    require_verified_email(current_user)
     video, _, pdf = await _load_pdf(video_id, session_id, current_user["id"])
-    title = escape(video.get("title", "הסרטון"))
-    html = (
-        '<div dir="rtl" style="font-family:Arial,sans-serif">'
-        f"<p>מצורף מבחן עבור הסרטון <strong>{title}</strong>.</p>"
-        "</div>"
-    )
-    try:
-        await send_email(
-            current_user["email"],
-            "המבחן שלך מ-FocusTube",
-            html,
-            attachments=[("focustube-quiz.pdf", pdf, "application/pdf")],
-        )
-    except EmailNotConfigured as exc:
-        raise HTTPException(status_code=503, detail={"message": "שירות הדוא״ל אינו זמין כרגע"}) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail={"message": "שליחת המבחן נכשלה, ניתן לנסות שוב"}) from exc
-
+    await email_quiz_pdf(current_user, video, pdf)
     return {"message": "המבחן נשלח לכתובת הדוא״ל שלך"}

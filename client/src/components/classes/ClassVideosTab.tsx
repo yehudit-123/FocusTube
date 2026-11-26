@@ -4,6 +4,8 @@
  * owner also gets a shortcut to each video's viewing data. Removing a video there is
  * two-step: "remove" hides it from the students (faded for the teacher, restorable,
  * data kept), and only a removed or deleted video can be removed from the class for good.
+ * The owner of a teacher class also gets, for each video with questions, the end-of-session
+ * options: a practice exam on all the questions (nothing saved), a PDF, and an email.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -12,9 +14,12 @@ import { VideoCard } from '../VideoCard';
 import { IconButton } from '../IconButton';
 import { LibraryViewControls } from '../LibraryViewControls';
 import { ActionNotice, ClassNotice } from './ActionNotice';
+import { EndOfVideoDialog } from '../EndOfVideoDialog';
+import { api } from '../../services/api';
+import { openQuizTab, saveQuizPdf } from '../../utils/quizExport';
 import { useStoredOption } from '../../hooks/useStoredOption';
 import { CARD_LAYOUT, LIBRARY_LAYOUT_KEY, LIBRARY_LAYOUTS, LibraryLayout } from '../../utils/librarySort';
-import { AlertTriangle, BarChart3, Loader2, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, BarChart3, Download, Loader2, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 
 // Grid per view in this narrow panel (about 750px on a desktop). Large is the original
 // layout; small is at most 3 per row; the class order is kept in every view.
@@ -30,7 +35,10 @@ export interface ClassVideoEntry {
   removed: boolean; // soft-removed by the teacher: hidden from the students
 }
 
+const EXPORT_LABEL = 'שאלות הסרטון: מבחן, PDF ומייל';
+
 interface ClassVideosTabProps {
+  classId: string;
   classVideos: ClassVideoEntry[];
   libraryVideos: ContentItem[];
   libraryLoaded: boolean;
@@ -48,6 +56,7 @@ interface ClassVideosTabProps {
 }
 
 export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
+  classId,
   classVideos,
   libraryVideos,
   libraryLoaded,
@@ -64,6 +73,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
   onOpenVideoStats,
 }) => {
   const [search, setSearch] = useState('');
+  const [exportEntry, setExportEntry] = useState<ClassVideoEntry | null>(null);
   const [confirmPurge, setConfirmPurge] = useState<ClassVideoEntry | null>(null);
   const isTeacherOwner = canManage && isTeacherClass;
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -177,6 +187,9 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
               const fadedLabel = isDeletedForTeacher ? 'סרטון שנמחק' : isRemovedForTeacher ? 'הוסר מהכיתה' : null;
               // Teacher class: first step, hide from the students. Student group: remove.
               const handleRemove = () => (isTeacherOwner ? onSoftRemoveVideo(contentId) : onRemoveVideo(contentId));
+              // Teacher class owner, a video with questions (not processing, queued, failed or deleted).
+              const canExport = isTeacherOwner && item.video.status === 'ready'
+                && item.video.segments.some((segment) => segment.questions?.length > 0);
               // Small grid and rows: the class actions join the card's icon line (with the same
               // labels as tooltips), instead of buttons and a label over the thumbnail.
               const compactClassActions = (
@@ -189,6 +202,11 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                   {onOpenVideoStats && (
                     <IconButton label="נתוני צפייה" onClick={() => onOpenVideoStats(contentId)}>
                       <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
+                    </IconButton>
+                  )}
+                  {canExport && (
+                    <IconButton label={EXPORT_LABEL} onClick={() => setExportEntry(entry)}>
+                      <Download className="w-3.5 h-3.5 text-indigo-400" />
                     </IconButton>
                   )}
                   {isRemovedForTeacher && (
@@ -216,7 +234,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                       onWatch={onWatch}
                       onVideoUpdated={onVideoUpdated}
                       disableCardClick={isTeacherClass}
-                      extraActions={!isLarge ? compactClassActions : (onOpenVideoStats || fadedLabel) && (
+                      extraActions={!isLarge ? compactClassActions : (onOpenVideoStats || fadedLabel || canExport) && (
                         <>
                           {onOpenVideoStats && (
                             <button
@@ -226,6 +244,17 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                             >
                               <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />
                               <span>נתוני צפייה</span>
+                            </button>
+                          )}
+                          {canExport && (
+                            <button
+                              type="button"
+                              onClick={() => setExportEntry(entry)}
+                              title={EXPORT_LABEL}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium"
+                            >
+                              <Download className="w-3.5 h-3.5 text-indigo-400" />
+                              <span>שאלות הסרטון</span>
                             </button>
                           )}
                           {isRemovedForTeacher && (
@@ -276,6 +305,20 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
             })}
           </div>
         </div>
+      )}
+
+      {exportEntry && (
+        <EndOfVideoDialog
+          title="שאלות הסרטון"
+          description={`מבחן תרגול על כל השאלות של "${exportEntry.item.video.title}" (התשובות והציון אינם נשמרים), או ייצוא שלהן לקובץ PDF או למייל שלך.`}
+          onOpenQuiz={() => {
+            openQuizTab({ classId, contentId: exportEntry.contentId });
+            return true;
+          }}
+          onDownloadPdf={async () => saveQuizPdf(await api.downloadClassVideoQuizPdf(classId, exportEntry.contentId))}
+          onEmailPdf={async () => { await api.emailClassVideoQuizPdf(classId, exportEntry.contentId); }}
+          onClose={() => setExportEntry(null)}
+        />
       )}
 
       {confirmPurge && (
