@@ -5,8 +5,11 @@ interface EndOfVideoDialogProps {
   onOpenQuiz: () => boolean;
   onDownloadPdf: () => Promise<void>;
   onEmailPdf: () => Promise<void>;
-  onSkip: () => void;
+  onSkip?: () => void; // the "to history" link (end of a session only)
   onClose: () => void;
+  // Defaults: the end-of-session texts. The class teacher's menu has its own.
+  title?: string;
+  description?: string;
 }
 
 export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
@@ -15,6 +18,8 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
   onEmailPdf,
   onSkip,
   onClose,
+  title = 'סיימת את הסשן!',
+  description = 'אפשר עכשיו לענות על מבחן המסכם את השאלות שנוצרו לסרטון או לייצא אותן לקובץ.',
 }) => {
   const [isWorking, setIsWorking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,9 +55,9 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
           <CheckCircle2 className="h-8 w-8" />
         </div>
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-white">סיימת את הסשן!</h2>
+          <h2 className="text-2xl font-bold text-white">{title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            אפשר עכשיו לענות על מבחן המסכם את השאלות שנוצרו לסרטון או לייצא אותן לקובץ.
+            {description}
           </p>
         </div>
 
@@ -89,13 +94,15 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onSkip}
-          className="mt-5 w-full text-center text-sm text-slate-400 hover:text-white"
-        >
-          לדף ההיסטוריה
-        </button>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="mt-5 w-full text-center text-sm text-slate-400 hover:text-white"
+          >
+            לדף ההיסטוריה
+          </button>
+        )}
       </div>
     </div>
   );

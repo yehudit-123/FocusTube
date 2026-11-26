@@ -647,6 +647,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                       {currentTab === 'videos' && (
                         <ClassVideosTab
                           key={selectedClass.id}
+                          classId={selectedClass.id}
                           classVideos={classVideos}
                           libraryVideos={availableVideos}
                           libraryLoaded={availableLoaded}

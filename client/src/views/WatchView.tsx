@@ -10,6 +10,7 @@ import { AttentionTracker, AttentionReading } from '../services/attentionTracker
 import { api } from '../services/api';
 import { QuestionModal } from '../components/QuestionModal';
 import { EndOfVideoDialog } from '../components/EndOfVideoDialog';
+import { openQuizTab, saveQuizPdf } from '../utils/quizExport';
 import { RegistrationPrompt } from '../components/RegistrationPrompt';
 import {
   Play,
@@ -432,24 +433,13 @@ export const WatchView: React.FC<WatchViewProps> = ({
 
   const handleOpenQuiz = () => {
     if (!session) return false;
-    const query = new URLSearchParams({ videoId: video.id, sessionId: session.id });
-    const link = document.createElement('a');
-    link.href = `/quiz?${query.toString()}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.click();
+    openQuizTab({ videoId: video.id, sessionId: session.id });
     return true;
   };
 
   const downloadQuizPdf = async () => {
     if (!session) throw new Error('לא נמצא סשן צפייה עבור הסרטון');
-    const pdf = await api.downloadVideoQuizPdf(video.id, session.id);
-    const url = URL.createObjectURL(pdf);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'focustube-quiz.pdf';
-    link.click();
-    URL.revokeObjectURL(url);
+    saveQuizPdf(await api.downloadVideoQuizPdf(video.id, session.id));
   };
 
   const emailQuizPdf = async () => {
