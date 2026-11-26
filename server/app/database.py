@@ -45,6 +45,8 @@ async def connect_db():
         await db.password_reset_tokens.create_index("expires_at", expireAfterSeconds=0)
         # 9. Password reset requests (_id = SHA-256 of the email): 1-hour rate limit, TTL
         await db.password_reset_requests.create_index("expires_at", expireAfterSeconds=0)
+        # 10. Class quiz emails (_id = user_id): 1-minute rate limit, TTL
+        await db.quiz_email_limits.create_index("expires_at", expireAfterSeconds=0)
 
         logger.info("MongoDB indexes verified successfully.")
     except Exception as e:

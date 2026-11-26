@@ -17,6 +17,7 @@ from server.app.routers import auth, users, content, videos, sessions, classes
 from server.app.routers import verify
 from server.app.routers import password_reset
 from server.app.routers import quiz
+from server.app.routers import class_quiz
 from server.app.routers import admin
 
 # Configure logging
@@ -98,4 +99,5 @@ app.include_router(content.router)
 app.include_router(videos.router)
 app.include_router(sessions.router)
 app.include_router(classes.router)
+app.include_router(class_quiz.router)
 app.include_router(admin.router)

@@ -1,4 +1,5 @@
-"""Shared session-scoped quiz data and PDF generation."""
+"""Shared quiz data, results, PDF generation and email, for the session quiz
+(routers/quiz.py) and the class teacher's practice quiz (routers/class_quiz.py)."""
 
 from html import escape
 from io import BytesIO
@@ -13,6 +14,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from server.app.services.email_service import EmailNotConfigured, send_email
 
 
 FONT_DIR_CANDIDATES = (
@@ -37,6 +40,56 @@ def flatten_questions(video: dict) -> list[dict]:
                 "explanation": question.get("explanation", ""),
             })
     return questions
+
+
+def quiz_results(questions: list[dict], answers: list[int]) -> dict:
+    """Score the answers (one per question, already validated as 0-3) with the right answers."""
+    if len(answers) != len(questions):
+        raise HTTPException(status_code=422, detail={"message": "יש לבחור תשובה לכל השאלות"})
+    results = [
+        {
+            "question": question["question"],
+            "options": question["options"],
+            "selected_index": selected_index,
+            "correct_index": question["correct_index"],
+            "is_correct": selected_index == question["correct_index"],
+        }
+        for question, selected_index in zip(questions, answers)
+    ]
+    return {
+        "score": sum(result["is_correct"] for result in results),
+        "total": len(questions),
+        "results": results,
+    }
+
+
+def require_verified_email(user: dict) -> None:
+    if user.get("email_verified") is not True:
+        raise HTTPException(
+            status_code=403,
+            detail={"message": "המייל שלך לא מאומת, האם תרצה להוריד את הקובץ?"},
+        )
+
+
+async def email_quiz_pdf(user: dict, video: dict, pdf: bytes) -> None:
+    """Send the quiz PDF to the user's own address. Failures become 503 with a Hebrew message."""
+    title = escape(video.get("title", "הסרטון"))
+    html = (
+        '<div dir="rtl" style="font-family:Arial,sans-serif">'
+        f"<p>מצורף מבחן עבור הסרטון <strong>{title}</strong>.</p>"
+        "</div>"
+    )
+    try:
+        await send_email(
+            user["email"],
+            "המבחן שלך מ-FocusTube",
+            html,
+            attachments=[("focustube-quiz.pdf", pdf, "application/pdf")],
+        )
+    except EmailNotConfigured as exc:
+        raise HTTPException(status_code=503, detail={"message": "שירות הדוא״ל אינו זמין כרגע"}) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"message": "שליחת המבחן נכשלה, ניתן לנסות שוב"}) from exc
 
 
 async def load_session_video(db, user_id: str, session_id: str, video_id: str | None = None):
