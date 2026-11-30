@@ -4,6 +4,8 @@ FocusTube is a full-stack learning-support environment that measures the learner
 
 The user interface is entirely in **Hebrew (RTL)**, while all code, documentation, comments, and APIs are in English.
 
+🌐 **Live site:** [https://focustube.hopto.org/](https://focustube.hopto.org/)
+
 ---
 
 ## 🏗️ Architecture Overview
