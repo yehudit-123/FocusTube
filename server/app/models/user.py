@@ -5,9 +5,17 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 from datetime import datetime
 
+# Applies wherever a password is created; login does not enforce it (older passwords may be longer).
+PASSWORD_MAX_LENGTH = 20
+# bcrypt refuses passwords longer than 72 UTF-8 bytes (20 four-byte characters would exceed it).
+BCRYPT_MAX_BYTES = 72
+PASSWORD_TOO_LONG_MESSAGE = f"על הסיסמה להכיל לכל היותר {PASSWORD_MAX_LENGTH} תווים"
+
 
 def _validate_password_strength(password: str) -> str:
-    """Require at least one letter and at least one non-letter character."""
+    """Require at most PASSWORD_MAX_LENGTH characters, a letter and a non-letter character."""
+    if len(password) > PASSWORD_MAX_LENGTH or len(password.encode("utf-8")) > BCRYPT_MAX_BYTES:
+        raise ValueError(PASSWORD_TOO_LONG_MESSAGE)
     if not re.search(r'[A-Za-zא-ת]', password):
         raise ValueError("הסיסמה חייבת להכיל לפחות אות אחת")
     if not re.search(r'[^A-Za-zא-ת]', password):

@@ -10,6 +10,7 @@ import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { api, ApiError, setStoredToken, setStoredUser } from '../services/api';
 import { User } from '../types';
 import { Logo } from '../components/Logo';
+import { PASSWORD_MAX_LENGTH } from '../utils/passwordRules';
 
 const INVALID_LINK_MESSAGE = 'הקישור אינו תקף או שפג תוקפו';
 const LINK_NO_LONGER_VALID = 'שגיאה, הקישור כבר לא תקף!';
@@ -72,6 +73,10 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
     }
     if (newPassword.length < 8) {
       setErrorMessage('על הסיסמה להכיל לפחות 8 תווים');
+      return;
+    }
+    if (newPassword.length > PASSWORD_MAX_LENGTH) {
+      setErrorMessage(`על הסיסמה להכיל לכל היותר ${PASSWORD_MAX_LENGTH} תווים`);
       return;
     }
     if (!/[A-Za-zא-ת]/.test(newPassword)) {
@@ -158,6 +163,7 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
                 placeholder="••••••••"
                 required
                 minLength={8}
+                maxLength={PASSWORD_MAX_LENGTH}
                 autoComplete="new-password"
                 disabled={isLoading}
                 dir="ltr"
@@ -176,6 +182,7 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
                 placeholder="••••••••"
                 required
                 minLength={8}
+                maxLength={PASSWORD_MAX_LENGTH}
                 autoComplete="new-password"
                 disabled={isLoading}
                 dir="ltr"

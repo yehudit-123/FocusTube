@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from server.app.config import settings
 from server.app.database import get_db
+from server.app.models.user import BCRYPT_MAX_BYTES
 
 ALGORITHM = "HS256"
 security_bearer = HTTPBearer(auto_error=False)
@@ -31,8 +32,12 @@ def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool
     """Verifies a plain password against the bcrypt hash."""
     if not isinstance(hashed_password, str) or not hashed_password:
         return False
+    plain_bytes = plain_password.encode("utf-8")
+    if len(plain_bytes) > BCRYPT_MAX_BYTES:
+        # bcrypt 5 raises on it instead of checking it, so it counts as a wrong password.
+        return False
     try:
-        return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+        return bcrypt.checkpw(plain_bytes, hashed_password.encode("utf-8"))
     except Exception:
         return False
 
