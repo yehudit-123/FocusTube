@@ -206,3 +206,10 @@ python3 -m unittest server/app/tests/test_segmentation.py
    - Face landmark extraction and concentration inferences occur entirely client-side inside the user's browser (WASM).
    - Video frames, webcam streams, and raw facial landmark coordinates never leave the browser and are never transmitted to or stored on any server. Only anonymous scalar concentration scores (0.0–1.0) and playback timestamps are persisted.
 ```
+---
+
+<p align="center">
+  <sub>ואם כבר הגעתם עד לפה, נשמח אם תוכלו לשים לנו כוכב.. 🌟</sub>
+</p>
+
+</div>
