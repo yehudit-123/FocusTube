@@ -9,12 +9,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
+from server.app.config import settings  # noqa: E402
+
 
 @contextmanager
 def _make_client(*, client_id="google-client-id", token_info=None, verify_error=None, user=None):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     import server.app.routers.auth as auth_module
+    import server.app.services.auth_service as auth_service
 
     app = FastAPI()
     db_mock = MagicMock()
@@ -29,7 +32,7 @@ def _make_client(*, client_id="google-client-id", token_info=None, verify_error=
         patch.object(auth_module.settings, "GOOGLE_CLIENT_ID", client_id),
         patch.object(auth_module, "get_db", return_value=db_mock),
         patch.object(auth_module.id_token, "verify_oauth2_token", new=verify_mock),
-        patch.object(auth_module, "create_access_token", return_value="signed-token") as token_mock,
+        patch.object(auth_service, "create_access_token", return_value="signed-token") as token_mock,
         # Never send real email from unit tests (.env may hold real SMTP credentials).
         patch.object(auth_module, "send_email_best_effort", new=AsyncMock(return_value=True)),
     ):
@@ -76,7 +79,7 @@ class TestGoogleLogin(unittest.TestCase):
         self.assertEqual(response.json(), {
             "access_token": "signed-token",
             "token_type": "bearer",
-            "expires_in": 86400,
+            "expires_in": settings.JWT_EXPIRATION_SECONDS,
         })
         created_user = db.users.insert_one.await_args.args[0]
         self.assertEqual(created_user["email"], "new.user@example.com")
@@ -86,7 +89,7 @@ class TestGoogleLogin(unittest.TestCase):
         self.assertIsInstance(created_user["created_at"], datetime)
         token_mock.assert_called_once_with({
             "sub": created_user["id"],
-            "email": "new.user@example.com",
+            "tv": 0,
         })
 
     def test_new_user_uses_email_prefix_when_google_name_is_missing(self):
@@ -123,7 +126,7 @@ class TestGoogleLogin(unittest.TestCase):
         )
         token_mock.assert_called_once_with({
             "sub": "existing-user",
-            "email": "person@example.com",
+            "tv": 0,
         })
 
     def test_password_login_with_google_only_user_returns_wrong_credentials(self):
@@ -155,7 +158,8 @@ class TestGoogleLogin(unittest.TestCase):
         from server.app.services.auth_service import get_current_user
 
         # Unverified: verified accounts change passwords through the reset link (403 here).
-        google_user = {"id": "google-user", "password_hash": None, "email_verified": False}
+        google_user = {"id": "google-user", "email": "g@example.com", "password_hash": None,
+                       "email_verified": False}
         app = FastAPI()
 
         async def _current_user():
@@ -178,5 +182,5 @@ class TestGoogleLogin(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         db_mock.users.update_one.assert_awaited_once_with(
             {"id": "google-user"},
-            {"$set": {"password_hash": "new-bcrypt-hash"}},
+            {"$set": {"password_hash": "new-bcrypt-hash"}, "$inc": {"token_version": 1}},
         )

@@ -10,10 +10,16 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from server.app.config import settings
 from server.app.database import get_db
-from server.app.models.user import BCRYPT_MAX_BYTES
+from server.app.models.user import BCRYPT_MAX_BYTES, LoginResponse
 
 ALGORITHM = "HS256"
 security_bearer = HTTPBearer(auto_error=False)
+
+# Server-side revocation: every token carries the user's token_version (claim "tv") and stops
+# working once the stored version moves on. A missing field or claim counts as 0.
+TOKEN_VERSION_CLAIM = "tv"
+BUMP_TOKEN_VERSION = {"$inc": {"token_version": 1}}
+EXPIRED_TOKEN_MESSAGE = "פג תוקף ההתחברות או שהאסימון שגוי"
 
 
 def is_admin(user: dict) -> bool:
@@ -54,6 +60,22 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 
+def token_version(user: dict) -> int:
+    """The user's current token version (0 when the field is missing)."""
+    return user.get("token_version") or 0
+
+
+def login_response(user: dict, version: Optional[int] = None) -> LoginResponse:
+    """The login response with a fresh token for this user, at the given (else current) version.
+
+    After a bump done together with another write, pass token_version(user) + 1: if another bump
+    raced it, the token is rejected (logged out), never wrongly accepted.
+    """
+    tv = token_version(user) if version is None else version
+    token = create_access_token({"sub": user["id"], TOKEN_VERSION_CLAIM: tv})
+    return LoginResponse(access_token=token, token_type="bearer", expires_in=settings.JWT_EXPIRATION_SECONDS)
+
+
 async def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer)
 ) -> dict:
@@ -90,7 +112,7 @@ async def _get_user_from_credentials(credentials: HTTPAuthorizationCredentials) 
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"message": "פג תוקף ההתחברות או שהאסימון שגוי"}
+            detail={"message": EXPIRED_TOKEN_MESSAGE}
         )
 
     db = get_db()
@@ -107,4 +129,24 @@ async def _get_user_from_credentials(credentials: HTTPAuthorizationCredentials) 
             detail={"message": "המשתמש לא נמצא"}
         )
 
+    # Revoked (logout, password change or reset): treated exactly like an expired token.
+    if payload.get(TOKEN_VERSION_CLAIM, 0) != token_version(user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"message": EXPIRED_TOKEN_MESSAGE}
+        )
+
     return user
+
+
+async def user_from_token_or_none(credentials: Optional[HTTPAuthorizationCredentials]) -> Optional[dict]:
+    """The token's user, or None when there is no token or it is expired, invalid or revoked (401).
+    Other errors (database unavailable) still raise."""
+    if not credentials or not credentials.credentials:
+        return None
+    try:
+        return await _get_user_from_credentials(credentials)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            return None
+        raise

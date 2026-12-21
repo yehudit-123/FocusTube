@@ -5,8 +5,15 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, 
 from server.app.database import get_db
 from server.app.services.email_service import send_email_best_effort
 from server.app.services.notification_emails import build_account_deleted_email
-from server.app.models.user import UserResponse, UpdateUserRequest, ChangePasswordRequest
-from server.app.services.auth_service import get_current_user, hash_password, verify_password
+from server.app.models.user import UserResponse, UpdateUserRequest, ChangePasswordRequest, LoginResponse
+from server.app.services.auth_service import (
+    BUMP_TOKEN_VERSION,
+    get_current_user,
+    hash_password,
+    login_response,
+    token_version,
+    verify_password,
+)
 from server.app.services import video_queue, video_quota
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -125,7 +132,7 @@ async def _unverified_user_only(current_user: dict = Depends(get_current_user)) 
     return current_user
 
 
-@router.post("/me/change-password")
+@router.post("/me/change-password", response_model=LoginResponse)
 async def change_password(req: ChangePasswordRequest, current_user: dict = Depends(_unverified_user_only)):
     db = get_db()
     current_password_hash = current_user.get("password_hash")
@@ -136,8 +143,13 @@ async def change_password(req: ChangePasswordRequest, current_user: dict = Depen
         )
 
     new_hash = hash_password(req.new_password)
-    await db.users.update_one({"id": current_user["id"]}, {"$set": {"password_hash": new_hash}})
-    return {"message": "הסיסמה שונתה בהצלחה"}
+    # Also sets a first password (no current one). Every existing token is revoked, so this
+    # device gets a fresh one at the new version.
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"password_hash": new_hash}, **BUMP_TOKEN_VERSION},
+    )
+    return login_response(current_user, token_version(current_user) + 1)
 
 
 @router.delete("/me")

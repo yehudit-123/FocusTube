@@ -227,7 +227,8 @@ class TestResetConfirm(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         body = r.json()
         self.assertEqual(set(body), {"access_token", "token_type", "expires_in"})
-        self.assertEqual((body["token_type"], body["expires_in"]), ("bearer", 86400))
+        from server.app.config import settings
+        self.assertEqual((body["token_type"], body["expires_in"]), ("bearer", settings.JWT_EXPIRATION_SECONDS))
         db.password_reset_tokens.find_one_and_delete.assert_awaited_once()
         (flt, update), _ = db.users.update_one.await_args
         self.assertEqual(flt, {"id": "u1"})

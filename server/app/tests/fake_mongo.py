@@ -192,6 +192,14 @@ class FakeCollection:
         _apply(doc, update)
         return copy.deepcopy(doc) if return_document else before
 
+    async def find_one_and_delete(self, flt):
+        await asyncio.sleep(0)  # let other coroutines run, as a real round trip would
+        found = self._find(flt)
+        if not found:
+            return None
+        self.docs.remove(found[0])
+        return copy.deepcopy(found[0])
+
     async def update_one(self, flt, update, upsert=False):
         await asyncio.sleep(0)  # let other coroutines run, as a real round trip would
         found = self._find(flt)
