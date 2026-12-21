@@ -81,7 +81,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         <div className="flex-1 min-w-0 space-y-0.5">
           <p className="text-sm font-bold text-white truncate">
             {member.display_name}
-            {isCurrentUser && <span className="text-xs font-normal text-slate-400"> (את/ה)</span>}
+            {isCurrentUser && <span className="text-xs font-normal text-slate-400"> (אני)</span>}
           </p>
           {member.email && <p className="text-xs text-slate-400 font-mono truncate" dir="ltr">{member.email}</p>}
           {member.created_at && (
@@ -94,7 +94,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         {member.is_owner && (
           <span className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
             <Crown className="w-3 h-3" />
-            {isTeacherClass ? 'מורה' : 'יוצר/ת הקבוצה'}
+            {isTeacherClass ? 'מורה' : 'ניהול הקבוצה'}
           </span>
         )}
       </div>

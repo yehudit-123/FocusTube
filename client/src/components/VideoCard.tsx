@@ -263,7 +263,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       )}
 
       <IconButton
-        label="צפה ולמד"
+        label="צפייה ולמידה"
         tone="primary"
         disabled={isUnavailable}
         onClick={(e) => {
@@ -278,7 +278,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
       {video.status === 'questions_failed' && (
         <IconButton
-          label={retrySecondsRemaining > 0 ? `ניתן לנסות שוב בעוד ${retrySecondsRemaining} שניות` : 'נסה שוב ליצור שאלות'}
+          label={retrySecondsRemaining > 0 ? `ניתן לנסות שוב בעוד ${retrySecondsRemaining} שניות` : 'ניסיון חוזר ליצור שאלות'}
           tone="amber"
           disabled={isRetrying || retrySecondsRemaining > 0}
           onClick={handleRetry}
@@ -293,7 +293,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           videoDeleteConfirm
         ) : (
           <IconButton
-            label="מחק סרטון פגום"
+            label="מחיקת סרטון פגום"
             tone="rose"
             onClick={(e) => { e.stopPropagation(); setShowConfirmVideoDelete(true); }}
           >
@@ -303,7 +303,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       )}
 
       {isUnavailable && (
-        <IconButton label={isReuploading ? 'מעלה...' : 'העלה מחדש'} tone="amber" disabled={isReuploading} onClick={handleReupload}>
+        <IconButton label={isReuploading ? 'מעלה...' : 'העלאה מחדש'} tone="amber" disabled={isReuploading} onClick={handleReupload}>
           <RotateCw className={`w-3.5 h-3.5 ${isReuploading ? 'animate-spin' : ''}`} />
         </IconButton>
       )}
@@ -313,7 +313,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           removeConfirm
         ) : (
           <IconButton
-            label="הסר מהסרטונים שלי"
+            label="הסרה מהסרטונים שלי"
             onClick={(e) => { e.stopPropagation(); setShowConfirmDelete(true); }}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -451,7 +451,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-all shadow-md shadow-indigo-600/20"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>צפה ולמד</span>
+              <span>צפייה ולמידה</span>
             </button>
 
             {extraActions}
@@ -461,10 +461,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                 onClick={handleRetry}
                 disabled={isRetrying || retrySecondsRemaining > 0}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors disabled:opacity-50"
-                title="נסה שוב ליצור שאלות באמצעות Gemini"
+                title="ניסיון חוזר ליצור שאלות באמצעות Gemini"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
-                <span>{retrySecondsRemaining > 0 ? `נסה שוב בעוד ${retrySecondsRemaining} שניות` : 'נסה שוב ליצור שאלות'}</span>
+                <span>{retrySecondsRemaining > 0 ? `ניסיון חוזר בעוד ${retrySecondsRemaining} שניות` : 'ניסיון חוזר ליצור שאלות'}</span>
               </button>
             )}
 
@@ -478,7 +478,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                   title="מחיקה לצמיתות של סרטון פגום מהמאגר"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>מחק סרטון פגום</span>
+                  <span>מחיקת סרטון פגום</span>
                 </button>
               )
             )}
@@ -490,7 +490,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 disabled:opacity-50"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${isReuploading ? 'animate-spin' : ''}`} />
-                <span>{isReuploading ? 'מעלה...' : 'העלה מחדש'}</span>
+                <span>{isReuploading ? 'מעלה...' : 'העלאה מחדש'}</span>
               </button>
             )}
           </div>
@@ -506,7 +506,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                     setShowConfirmDelete(true);
                   }}
                   className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors"
-                  title="הסר מהסרטונים שלי"
+                  title="הסרה מהסרטונים שלי"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

@@ -116,7 +116,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
           </div>
           <div>
             <h2 className="text-base font-bold text-white leading-tight">
-              {phase === 'done' ? 'האימייל אומת בהצלחה!' : 'אמת את כתובת האימייל שלך'}
+              {phase === 'done' ? 'האימייל אומת בהצלחה!' : 'אימות כתובת האימייל שלך'}
             </h2>
             {phase !== 'done' && (
               <p className="text-xs text-slate-400 mt-0.5">
@@ -134,7 +134,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
               <p className="text-sm text-slate-300 leading-relaxed">
                 רוצה לאמת את הכתובת{' '}
                 <span className="font-mono text-white break-all">{currentUser.email}</span>?
-                {' '}שלח קוד בן 6 ספרות ואמת עכשיו — זה לוקח שניות.
+                {' '}אפשר לקבל קוד בן 6 ספרות ולאמת כבר עכשיו — זה לוקח שניות.
               </p>
 
               {error && <p className="text-xs text-rose-400">{error}</p>}
@@ -143,7 +143,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
                 onClick={handleSend}
                 className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition-colors"
               >
-                שלח קוד לאימות
+                שליחת קוד לאימות
               </button>
               <button
                 onClick={() => onDone(currentUser)}
@@ -168,7 +168,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
               <p className="text-sm text-slate-300">
                 שלחנו קוד לכתובת{' '}
                 <span className="font-mono text-white break-all">{currentUser.email}</span>.
-                הזן אותו כאן:
+                יש להזין אותו כאן:
               </p>
 
               <form onSubmit={handleConfirm} className="space-y-3">
@@ -197,17 +197,17 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
                 >
                   {phase === 'confirming'
                     ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />מאמת...</span>
-                    : 'אמת'
+                    : 'אימות'
                   }
                 </button>
               </form>
 
               <div className="flex items-center justify-between">
                 {cooldown > 0
-                  ? <span className="text-xs text-slate-500">שלח שוב (בעוד {cooldown} שניות)</span>
-                  : <button type="button" onClick={handleResend} className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">שלח קוד חדש</button>
+                  ? <span className="text-xs text-slate-500">שליחה חוזרת (בעוד {cooldown} שניות)</span>
+                  : <button type="button" onClick={handleResend} className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">שליחת קוד חדש</button>
                 }
-                <span className="text-xs text-slate-600">לא קיבלת? בדוק בספאם</span>
+                <span className="text-xs text-slate-600">לא קיבלת? כדאי לבדוק בספאם</span>
               </div>
 
               <button
@@ -215,7 +215,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
                 onClick={() => onDone(currentUser)}
                 className="w-full py-2 text-xs text-slate-500 hover:text-slate-300 transition-colors"
               >
-                דלג לאפליקציה
+                דילוג לאפליקציה
               </button>
             </>
           )}
@@ -224,7 +224,7 @@ export const PostRegisterVerifyPrompt: React.FC<PostRegisterVerifyPromptProps> =
           {phase === 'done' && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
               <CheckCircle2 className="w-14 h-14 text-emerald-400" />
-              <p className="text-white font-semibold">הכתובת אומתה. ברוך הבא!</p>
+              <p className="text-white font-semibold">הכתובת אומתה. ברוכים הבאים!</p>
               <p className="text-xs text-slate-400">עובר לאפליקציה...</p>
             </div>
           )}

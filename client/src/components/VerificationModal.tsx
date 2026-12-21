@@ -64,7 +64,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
     } catch (err: any) {
       const msg: string = err?.message ?? 'שגיאה בשליחת הקוד';
       if (msg.toLowerCase().includes('503') || msg.includes('שירות האימות')) {
-        setError('שירות האימות אינו זמין כרגע, נסי שוב מאוחר יותר');
+        setError('שירות האימות אינו זמין כרגע, יש לנסות שוב מאוחר יותר');
       } else if (msg.includes('המתין')) {
         setError(msg);
         setPhase('code_entry');
@@ -110,7 +110,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
         <button
           onClick={onClose}
           className="absolute top-4 left-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-          aria-label="סגור"
+          aria-label="סגירה"
         >
           <X className="w-4 h-4" />
         </button>
@@ -134,7 +134,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
               onClick={onClose}
               className="mt-2 px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors"
             >
-              סגור
+              סגירה
             </button>
           </div>
         )}
@@ -151,7 +151,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
               onClick={handleSend}
               className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition-colors"
             >
-              שלח קוד אימות
+              שליחת קוד אימות
             </button>
           </div>
         )}
@@ -201,7 +201,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
                     <Loader2 className="w-4 h-4 animate-spin" />
                     מאמת...
                   </span>
-                ) : 'אמת'}
+                ) : 'אימות'}
               </button>
             </form>
 
@@ -209,7 +209,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
             <div className="text-center">
               {cooldown > 0 ? (
                 <span className="text-xs text-slate-500">
-                  שלח קוד חדש (ניתן בעוד {cooldown} שניות)
+                  שליחת קוד חדש (ניתן בעוד {cooldown} שניות)
                 </span>
               ) : (
                 <button
@@ -217,13 +217,13 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({ user, onCl
                   onClick={handleResend}
                   className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors"
                 >
-                  שלח קוד חדש
+                  שליחת קוד חדש
                 </button>
               )}
             </div>
 
             <p className="text-xs text-slate-500 text-center">
-              לא קיבלת? בדקי גם בתיקיית הספאם.
+              לא קיבלת? כדאי לבדוק גם בתיקיית הספאם.
             </p>
           </div>
         )}

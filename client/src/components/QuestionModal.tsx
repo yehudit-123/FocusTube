@@ -64,7 +64,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>חזור לקטע</span>
+              <span>חזרה לקטע</span>
             </button>
 
             <button
@@ -139,7 +139,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
             {question.question}
           </p>
           <p className="text-xs text-slate-400">
-            בחר את התשובה הנכונה ביותר לפי הנאמר בקטע שהוחמץ:
+            יש לבחור את התשובה הנכונה ביותר לפי הנאמר בקטע שהוחמץ:
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export const QuestionModal: React.FC<QuestionModalProps> = ({
                   className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>חזור לתחילת הקטע</span>
+                  <span>חזרה לתחילת הקטע</span>
                 </button>
 
                 <button

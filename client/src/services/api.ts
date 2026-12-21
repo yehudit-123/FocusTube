@@ -108,7 +108,7 @@ async function requestPdf(endpoint: string): Promise<Blob> {
   if (res.status === 401 && token) {
     removeStoredToken();
     window.dispatchEvent(new CustomEvent('auth:unauthorized'));
-    throw new Error('פג תוקף ההתחברות. אנא התחבר מחדש.');
+    throw new Error('פג תוקף ההתחברות. יש להתחבר מחדש.');
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -158,7 +158,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     if (res.status === 401 && token && !PUBLIC_AUTH_ENDPOINTS.includes(endpoint)) {
       removeStoredToken();
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
-      throw new Error('פג תוקף ההתחברות או שהאסימון שגוי. אנא התחבר מחדש.');
+      throw new Error('פג תוקף ההתחברות או שהאסימון שגוי. יש להתחבר מחדש.');
     }
 
     if (res.status === 204) {
@@ -176,7 +176,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   } catch (err: any) {
     // If network error (backend not running or connection refused), handle gracefully
     if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError') || err.name === 'TimeoutError')) {
-      throw new Error('לא ניתן להתחבר לשרת. בדקי שהמערכת רצה ונסי שוב.');
+      throw new Error('לא ניתן להתחבר לשרת. יש לבדוק שהמערכת רצה ולנסות שוב.');
     }
     throw err;
   }
@@ -239,7 +239,7 @@ export const api = {
     if (res.status === 401) {
       removeStoredToken();
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
-      throw new Error('פג תוקף ההתחברות. אנא התחבר מחדש.');
+      throw new Error('פג תוקף ההתחברות. יש להתחבר מחדש.');
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

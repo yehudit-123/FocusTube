@@ -68,7 +68,7 @@ export const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || !confirmPassword) {
-      setErrorMessage('אנא מלא את כל השדות');
+      setErrorMessage('יש למלא את כל השדות');
       return;
     }
     if (newPassword.length < 8) {

@@ -28,7 +28,7 @@ export const VerificationBanner: React.FC<VerificationBannerProps> = ({ onVerify
         onClick={onVerifyClick}
         className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold transition-colors shrink-0"
       >
-        אמת עכשיו
+        לאימות עכשיו
       </button>
     </div>
   </div>

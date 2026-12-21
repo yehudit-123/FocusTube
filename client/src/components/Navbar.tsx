@@ -99,10 +99,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   onClick={onLogout}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-rose-300 hover:text-white hover:bg-rose-600/20 border border-rose-500/30 transition-colors"
-                  title="התנתק מהחשבון"
+                  title="התנתקות מהחשבון"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">התנתק</span>
+                  <span className="hidden sm:inline">התנתקות</span>
                 </button>
               </>
             ) : (
@@ -159,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-              aria-label={isMobileMenuOpen ? 'סגור תפריט' : 'פתח תפריט'}
+              aria-label={isMobileMenuOpen ? 'סגירת תפריט' : 'פתיחת תפריט'}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -195,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-rose-300 hover:text-white hover:bg-rose-600/20 transition-colors"
                 >
                   <LogOut className="w-5 h-5" />
-                  <span>התנתק</span>
+                  <span>התנתקות</span>
                 </button>
               </div>
             )}

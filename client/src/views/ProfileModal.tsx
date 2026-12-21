@@ -284,7 +284,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               disabled={isLoadingName}
               className="sm:shrink-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors"
             >
-              {isLoadingName ? 'שומר...' : 'עדכן שם'}
+              {isLoadingName ? 'שומר...' : 'עדכון שם'}
             </button>
           </div>
           {nameSuccess && <p className="text-xs text-emerald-400">{nameSuccess}</p>}
@@ -346,7 +346,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             disabled={isLoadingPwd}
             className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-sm font-medium transition-colors"
           >
-            {isLoadingPwd ? 'מעדכן סיסמה...' : 'החלף סיסמה'}
+            {isLoadingPwd ? 'מעדכן סיסמה...' : 'החלפת סיסמה'}
           </button>
           {pwdSuccess && <p className="text-xs text-emerald-400">{pwdSuccess}</p>}
           {pwdError && <p className="text-xs text-rose-400">{pwdError}</p>}
@@ -371,7 +371,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 disabled={isDeleting}
                 className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-bold transition-colors"
               >
-                {isDeleting ? 'מוחק חשבון...' : 'אני בטוח/ה, מחק את החשבון'}
+                {isDeleting ? 'מוחק חשבון...' : 'אישור מחיקת החשבון'}
               </button>
               <button
                 type="button"
@@ -387,7 +387,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={() => setShowConfirmDelete(true)}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-900/30 border border-rose-800/40 transition-colors"
             >
-              מחק את החשבון שלי
+              מחיקת החשבון שלי
             </button>
           )}
         </div>

@@ -471,7 +471,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{isAuthenticated ? 'התחל סשן' : 'התחבר כדי להתחיל סשן'}</span>
+              <span>{isAuthenticated ? 'התחלת סשן' : 'התחברות להתחלת סשן'}</span>
             </button>
           ) : (
             <button
@@ -479,7 +479,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm transition-all shadow-lg shadow-rose-600/30 cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />
-              <span>סיים סשן</span>
+              <span>סיום סשן</span>
             </button>
           )}
         </div>
@@ -605,7 +605,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
                   <div className="space-y-1">
                     <EyeOff className="w-6 h-6 text-rose-400 mx-auto" />
                     <p className="text-xs font-bold text-rose-300">לא זוהו פנים</p>
-                    <p className="text-[10px] text-slate-400">אנא שים לב שמצלמתך מכוונת לכיוונך</p>
+                    <p className="text-[10px] text-slate-400">יש לוודא שהמצלמה מכוונת אליך</p>
                   </div>
                 </div>
               )}
@@ -620,7 +620,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
                   className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm transition-all shadow-md shadow-indigo-600/30 disabled:opacity-50 cursor-pointer"
                 >
                   <VideoIcon className="w-4 h-4" />
-                  <span>הפעל מצלמה למדידת ריכוז</span>
+                  <span>הפעלת מצלמה למדידת ריכוז</span>
                 </button>
 
                 <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2 leading-relaxed">

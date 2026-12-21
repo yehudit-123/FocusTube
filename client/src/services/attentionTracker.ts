@@ -121,7 +121,7 @@ export class AttentionTracker {
       return this.stream;
     } catch (err: any) {
       const errName = err.name || '';
-      let msg = 'לא ניתן לגשת למצלמת הרשת. אנא ודא שהמצלמה מחוברת והרשאות הדפדפן מאושרות.';
+      let msg = 'לא ניתן לגשת למצלמת הרשת. יש לוודא שהמצלמה מחוברת והרשאות הדפדפן מאושרות.';
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
         msg = 'הרשאת השימוש במצלמה נדחתה. ניתן להמשיך לצפות בסרטון ללא מדידת ריכוז.';
       } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {

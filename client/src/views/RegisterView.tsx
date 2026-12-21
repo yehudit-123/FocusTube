@@ -38,7 +38,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !displayName.trim() || !password) {
-      setErrorMessage('אנא מלא את כל השדות הנדרשים');
+      setErrorMessage('יש למלא את כל השדות הנדרשים');
       return;
     }
     if (password.length < 8) {
@@ -93,14 +93,14 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
       setStoredUser(user);
       onRegisterSuccess(user);
     } catch {
-      setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+      setErrorMessage('ההתחברות עם Google נכשלה, יש לנסות שוב');
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleError = () => {
-    setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+    setErrorMessage('ההתחברות עם Google נכשלה, יש לנסות שוב');
   };
 
   // User finished the prompt (verified or skipped)
@@ -131,7 +131,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
               יצירת חשבון ב-FocusTube
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              הצטרף לסביבת למידה חכמה ומדויקת
+              הצטרפות לסביבת למידה חכמה ומדויקת
             </p>
           </div>
 
@@ -151,7 +151,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="ישראל ישראלי"
+                placeholder="שם פרטי ושם משפחה"
                 required
                 disabled={isLoading}
                 className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
@@ -203,7 +203,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                   <span>יוצר חשבון...</span>
                 </>
               ) : (
-                <span>הרשם למערכת</span>
+                <span>הרשמה למערכת</span>
               )}
             </button>
           </form>
@@ -221,7 +221,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 onClick={onNavigateToLogin}
                 className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
-                <span>התחבר כאן</span>
+                <span>להתחברות</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
             </p>

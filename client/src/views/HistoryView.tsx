@@ -120,7 +120,7 @@ export const HistoryView: React.FC = () => {
           <div>
             <h3 className="text-lg font-bold text-white mb-1">טרם בוצעו סשנים</h3>
             <p className="text-sm text-slate-400 max-w-md">
-              ברגע שתתחיל לצפות בסרטון עם הפעלת סשן, תוצאות הריכוז והמענה על השאלות יישמרו ויוצגו כאן.
+              עם תחילת צפייה בסרטון והפעלת סשן, תוצאות הריכוז והמענה על השאלות יישמרו ויוצגו כאן.
             </p>
           </div>
         </div>
