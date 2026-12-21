@@ -40,8 +40,8 @@ export const ClassJoinPrompt: React.FC<ClassJoinPromptProps> = ({ classroom, isJ
       </div>
       <p className="text-sm text-slate-300">
         {needsPrivacy
-          ? 'המורה הוסיף/ה אותך לכיתה זו. כדי לצפות בסרטוני הכיתה יש להצטרף אליה ולאשר את הצגת נתוני הריכוז.'
-          : 'הוזמנת לקבוצה זו. הצטרף/י כדי לצפות בסרטוני הקבוצה.'}
+          ? 'נוספת לכיתה זו על ידי המורה. כדי לצפות בסרטוני הכיתה יש להצטרף אליה ולאשר את הצגת נתוני הריכוז.'
+          : 'הוזמנת לקבוצה זו. יש להצטרף כדי לצפות בסרטוני הקבוצה.'}
       </p>
       {needsPrivacy && (
         <label className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer">
@@ -51,7 +51,7 @@ export const ClassJoinPrompt: React.FC<ClassJoinPromptProps> = ({ classroom, isJ
             onChange={(e) => setConfirmedPrivacy(e.target.checked)}
             className="mt-1"
           />
-          <span>אני מאשר/ת שהמורה יראה נתוני ריכוז מצרפיים בלבד (ללא וידאו או נקודות פנים).</span>
+          <span>אישור להצגת נתוני ריכוז מצרפיים בלבד למורה (ללא וידאו או נקודות פנים).</span>
         </label>
       )}
       <button
@@ -61,7 +61,7 @@ export const ClassJoinPrompt: React.FC<ClassJoinPromptProps> = ({ classroom, isJ
         className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium disabled:opacity-50"
       >
         {isJoining && <Loader2 className="w-4 h-4 animate-spin" />}
-        הצטרף לכיתה
+        הצטרפות לכיתה
       </button>
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
     </div>

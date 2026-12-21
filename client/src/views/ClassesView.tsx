@@ -361,13 +361,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
     );
 
   const handleApproveRequest = (userId: string) =>
-    runClassAction((cls) => api.approveJoinRequest(cls.id, userId), 'התלמיד/ה צורף/ה לכיתה.', 'לא ניתן לאשר את הבקשה', 'students-members');
+    runClassAction((cls) => api.approveJoinRequest(cls.id, userId), 'בקשת ההצטרפות אושרה.', 'לא ניתן לאשר את הבקשה', 'students-members');
 
   const handleDeclineRequest = (userId: string) =>
     runClassAction((cls) => api.declineJoinRequest(cls.id, userId), 'הבקשה נדחתה.', 'לא ניתן לדחות את הבקשה', 'students-members');
 
   const handleRemoveMember = (userId: string) =>
-    runClassAction((cls) => api.removeClassMember(cls.id, userId), 'התלמיד/ה הוסר/ה מהכיתה.', 'לא ניתן להסיר את התלמיד/ה', 'students-members');
+    runClassAction((cls) => api.removeClassMember(cls.id, userId), 'ההסרה מהכיתה בוצעה.', 'לא ניתן לבצע את ההסרה מהכיתה', 'students-members');
 
   const handleAddVideo = (videoId: string) =>
     runClassAction(
@@ -503,7 +503,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-sm transition-colors cursor-pointer"
           >
             <KeyRound className="w-4 h-4 text-indigo-400" />
-            <span>הצטרף עם קוד כיתה</span>
+            <span>הצטרפות עם קוד כיתה</span>
           </button>
 
           <button
@@ -511,7 +511,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>פתח כיתה חדשה</span>
+            <span>פתיחת כיתה חדשה</span>
           </button>
         </div>
       </div>
@@ -539,13 +539,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
               onClick={() => setIsCreateModalOpen(true)}
               className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all cursor-pointer"
             >
-              פתח כיתה חדשה
+              פתיחת כיתה חדשה
             </button>
             <button
               onClick={() => setIsJoinModalOpen(true)}
               className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-sm transition-colors cursor-pointer"
             >
-              הצטרף עם קוד
+              הצטרפות עם קוד
             </button>
           </div>
         </div>
@@ -590,7 +590,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                             : 'bg-slate-800 text-slate-300'
                         }`}
                       >
-                        {isTeacher ? 'כיתת מורה' : 'קבוצת תלמיד'}
+                        {isTeacher ? 'כיתת מורה' : 'קבוצת לימוד'}
                       </span>
                     </div>
 
@@ -811,7 +811,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                   disabled={isCreating}
                   className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30"
                 >
-                  {isCreating ? 'יוצר כיתה...' : 'צור כיתה'}
+                  {isCreating ? 'יוצר כיתה...' : 'יצירת כיתה'}
                 </button>
               </div>
             </form>
@@ -834,7 +834,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
             </div>
 
             <p className="text-sm text-slate-300 leading-relaxed">
-              האם אתה בטוח/ה שברצונך למחוק את הכיתה{' '}
+              למחוק את הכיתה{' '}
               <span className="font-bold text-white">"{selectedClass.name}"</span>?
               <br />
               כל הסרטונים, הנתונים וחברי הכיתה יוסרו לצמיתות.
@@ -855,7 +855,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                 disabled={isDeleting}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm transition-all shadow-lg shadow-rose-600/30 disabled:opacity-50"
               >
-                {isDeleting ? 'מוחק...' : 'כן, מחק את הכיתה'}
+                {isDeleting ? 'מוחק...' : 'כן, למחוק את הכיתה'}
               </button>
             </div>
           </div>
@@ -879,7 +879,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
               </div>
               <div>
                 <h2 className="text-xl font-bold text-white">הצטרפות לכיתה</h2>
-                <p className="text-xs text-slate-400">הזן את קוד ההצטרפות שקיבלת מהמורה או מחבר</p>
+                <p className="text-xs text-slate-400">יש להזין את קוד ההצטרפות שקיבלת מהמורה או מחבר</p>
               </div>
             </div>
 
@@ -913,8 +913,8 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                   <span>הודעת פרטיות להצטרפות לכיתת מורה</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  בהצטרפות לכיתת מורה, המורה יוכל לצפות בנתוני הריכוז המצרפיים וההתקדמות שלך בלבד (ללא צילומי וידאו או נקודות פנים).
-                  אם המורה לא הוסיף/ה אותך מראש, תישלח אליו/ה בקשת הצטרפות לאישור.
+                  בהצטרפות לכיתת מורה, למורה תהיה אפשרות לצפות בנתוני הריכוז המצרפיים וההתקדמות שלך בלבד (ללא צילומי וידאו או נקודות פנים).
+                  ללא הוספה מראש על ידי המורה, תישלח אל המורה בקשת הצטרפות לאישור.
                 </p>
 
                 <label className="flex items-start gap-2.5 pt-1 cursor-pointer">
@@ -926,7 +926,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                     className="mt-0.5 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
                   />
                   <span className="text-xs text-slate-200 font-medium">
-                    אני מאשר/ת את שיתוף נתוני הריכוז עם המורה בכיתה זו
+                    אישור לשיתוף נתוני הריכוז עם המורה בכיתה זו
                   </span>
                 </label>
               </div>
@@ -944,7 +944,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({ currentUserId, onWatch
                   disabled={isJoining || !confirmedPrivacy}
                   className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-all shadow-lg shadow-indigo-600/30 disabled:opacity-50"
                 >
-                  {isJoining ? 'מצטרף...' : 'הצטרף לכיתה'}
+                  {isJoining ? 'מתבצעת הצטרפות...' : 'הצטרפות לכיתה'}
                 </button>
               </div>
             </form>

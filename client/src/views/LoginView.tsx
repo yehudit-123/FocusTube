@@ -33,7 +33,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setErrorMessage('אנא מלא את כל השדות');
+      setErrorMessage('יש למלא את כל השדות');
       return;
     }
 
@@ -66,14 +66,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
       setStoredUser(user);
       onLoginSuccess(user);
     } catch {
-      setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+      setErrorMessage('ההתחברות עם Google נכשלה, יש לנסות שוב');
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleError = () => {
-    setErrorMessage('ההתחברות עם Google נכשלה, נסי שוב');
+    setErrorMessage('ההתחברות עם Google נכשלה, יש לנסות שוב');
   };
 
   return (
@@ -150,10 +150,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
             {isLoading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>מתחבר למערכת...</span>
+                <span>מתבצעת התחברות...</span>
               </>
             ) : (
-              <span>התחבר לחשבון</span>
+              <span>התחברות לחשבון</span>
             )}
           </button>
         </form>
@@ -171,7 +171,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               onClick={onNavigateToRegister}
               className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
-              <span>הרשם עכשיו בחינם</span>
+              <span>להרשמה בחינם</span>
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
           </p>

@@ -37,7 +37,7 @@ console.log("classroom.membership" ,classroom.membership)
                   : 'bg-slate-800 text-slate-300'
               }`}
             >
-              {isTeacherClass ? 'כיתת מורה' : 'קבוצת תלמיד'}
+              {isTeacherClass ? 'כיתת מורה' : 'קבוצת לימוד'}
             </span>
           </div>
           <h2 className="text-2xl font-black text-white break-words">{classroom.name}</h2>
@@ -61,8 +61,8 @@ console.log("classroom.membership" ,classroom.membership)
               type="button"
               onClick={copyCode}
               className="p-1 hover:text-white text-slate-400 transition-colors"
-              title="העתק קוד ללוח"
-              aria-label="העתק את קוד הכיתה"
+              title="העתקת קוד ללוח"
+              aria-label="העתקת קוד הכיתה"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
             </button>
@@ -73,8 +73,8 @@ console.log("classroom.membership" ,classroom.membership)
               type="button"
               onClick={onDelete}
               className="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-all"
-              title="מחק כיתה"
-              aria-label="מחק כיתה"
+              title="מחיקת כיתה"
+              aria-label="מחיקת כיתה"
             >
               <Trash2 className="w-4 h-4" />
             </button>

@@ -219,7 +219,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
             ספריית הסרטונים הלימודיים
           </h1>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            בחר סרטון והתחל לצפות. המערכת תנטר את רמת הריכוז שלך דרך המצלמה, תזהה מתי פספסת נקודה חשובה, ותעצור לשאלת הבנה ממוקדת.
+            בוחרים סרטון ומתחילים לצפות. המערכת תנטר את רמת הריכוז שלך דרך המצלמה, תזהה מתי פספסת נקודה חשובה, ותעצור לשאלת הבנה ממוקדת.
           </p>
         </div>
 
@@ -231,7 +231,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
               className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-xl shadow-indigo-600/30 cursor-pointer"
             >
               <Plus className="w-5 h-5" />
-              <span>הוסף סרטון יוטיוב</span>
+              <span>הוספת סרטון יוטיוב</span>
             </button>
           </div>
         )}
@@ -255,7 +255,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
             type="submit"
             className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-2xl font-medium text-sm transition-colors border border-slate-700 cursor-pointer"
           >
-            חפש
+            חיפוש
           </button>
         </form>
 
@@ -283,8 +283,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
           <div>
             <h3 className="text-lg font-bold text-white mb-1">לא נמצאו סרטונים תואמים</h3>
             <p className="text-sm text-slate-400 max-w-md">
-              לא נמצאו תוצאות עבור החיפוש או הקטגוריה שנבחרו. נסה לשנות את הסינון
-              {isAuthenticated ? ' או הוסף סרטון יוטיוב חדש לספרייה.' : '.'}
+              לא נמצאו תוצאות עבור החיפוש או הקטגוריה שנבחרו. אפשר לשנות את הסינון
+              {isAuthenticated ? ' או להוסיף סרטון יוטיוב חדש לספרייה.' : '.'}
             </p>
           </div>
           {isAuthenticated && (
@@ -293,7 +293,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onWatchVideo, isAuthen
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>הוסף סרטון חדש כעת</span>
+              <span>הוספת סרטון חדש כעת</span>
             </button>
           )}
         </div>

@@ -52,7 +52,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
-      setError('אנא הזן קישור או מזהה סרטון יוטיוב');
+      setError('יש להזין קישור או מזהה סרטון יוטיוב');
       return;
     }
 
@@ -112,7 +112,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
           </div>
           <div>
             <h2 id="add-video-title" className="text-xl font-bold text-white">הוספת סרטון YouTube</h2>
-            <p className="text-sm text-slate-400">הזן קישור לסרטון יוטיוב לניתוח תמלול ויצירת שאלות הבנה</p>
+            <p className="text-sm text-slate-400">הזנת קישור לסרטון יוטיוב לניתוח תמלול ויצירת שאלות הבנה</p>
           </div>
         </div>
 
@@ -182,7 +182,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({ isOpen, onClose, o
                   <span>מעבד את הסרטון...</span>
                 </>
               ) : (
-                <span>הוסף סרטון</span>
+                <span>הוספת סרטון</span>
               )}
             </button>
           </div>

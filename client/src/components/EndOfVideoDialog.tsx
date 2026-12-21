@@ -18,7 +18,7 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
   onEmailPdf,
   onSkip,
   onClose,
-  title = 'סיימת את הסשן!',
+  title = 'הסשן הסתיים!',
   description = 'אפשר עכשיו לענות על מבחן המסכם את השאלות שנוצרו לסרטון או לייצא אותן לקובץ.',
 }) => {
   const [isWorking, setIsWorking] = useState(false);
@@ -46,7 +46,7 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
           type="button"
           onClick={onClose}
           className="float-left rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
-          aria-label="סגור"
+          aria-label="סגירה"
         >
           <X className="h-5 w-5" />
         </button>
@@ -72,7 +72,7 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
             className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             <PencilLine className="h-4 w-4" />
-            ענ/י על המבחן
+            מעבר למבחן
           </button>
           <button
             type="button"
@@ -81,16 +81,16 @@ export const EndOfVideoDialog: React.FC<EndOfVideoDialogProps> = ({
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-3 text-sm font-medium text-slate-100 hover:bg-slate-700 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            הורד שאלות ב-PDF
+            הורדת שאלות ב-PDF
           </button>
           <button
             type="button"
             disabled={isWorking}
-            onClick={() => void runAction(onEmailPdf, 'המבחן נשלח למייל')}
+            onClick={() => void runAction(onEmailPdf, 'המבחן נשליחה למייל')}
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-3 text-sm font-medium text-slate-100 hover:bg-slate-700 disabled:opacity-50"
           >
             <Mail className="h-4 w-4" />
-            שלח למייל
+            שליחה למייל
           </button>
         </div>
 

@@ -20,7 +20,7 @@ export const RegistrationPrompt: React.FC<RegistrationPromptProps> = ({ onRegist
       <button
         type="button"
         onClick={onClose}
-        aria-label="סגור והירשם אחר כך"
+        aria-label="סגירה והרשמה אחר כך"
         className="absolute left-3 top-3 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
       >
         <X className="h-5 w-5" />
@@ -47,7 +47,7 @@ export const RegistrationPrompt: React.FC<RegistrationPromptProps> = ({ onRegist
         onClick={onClose}
         className="mt-3 w-full rounded-xl px-5 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
       >
-        הירשם אחר כך
+        הרשמה אחר כך
       </button>
     </section>
   </div>

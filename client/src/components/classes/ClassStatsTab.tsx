@@ -226,7 +226,7 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
   const switcher = (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="תצוגת נתוני צפייה">
       {([
-        { mode: 'student' as const, label: 'לפי תלמיד', icon: UserIcon, help: 'בחרו תלמיד כדי לראות את נתוניו בכל הסרטונים' },
+        { mode: 'student' as const, label: 'לפי תלמיד', icon: UserIcon, help: 'בחרו תלמיד כדי לראות את הנתונים בכל הסרטונים' },
         { mode: 'video' as const, label: 'לפי סרטון', icon: VideoIcon, help: 'בחרו סרטון כדי לראות את נתוני כל התלמידים בו' },
       ]).map(({ mode, label, icon: Icon, help }) => {
         const isActive = view.mode === mode;
@@ -332,7 +332,7 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
                     footer={
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400">
                         {summary.average === null ? (
-                          <span>עדיין לא צפה/תה בסרטוני הכיתה</span>
+                          <span>טרם נצפו סרטוני הכיתה</span>
                         ) : (
                           <>
                             <span>
@@ -366,7 +366,7 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
               {student.email && <p className="text-xs text-slate-400 font-mono truncate" dir="ltr">{student.email}</p>}
               <p className="text-xs text-slate-400 mt-0.5">
                 {summary.average === null
-                  ? 'עדיין לא צפה/תה בסרטוני הכיתה'
+                  ? 'טרם נצפו סרטוני הכיתה'
                   : `ריכוז ממוצע ${summary.average.toFixed(2)} · ${summary.sessions} סשנים · ${formatWatchTime(summary.watchSeconds)} צפייה`}
               </p>
             </div>
@@ -504,7 +504,7 @@ export const ClassStatsTab: React.FC<ClassStatsTabProps> = ({ classroom, view, o
                       <p className="text-sm font-bold text-white truncate">{student.display_name}</p>
                       {metric
                         ? student.email && <p className="text-xs text-slate-400 font-mono truncate" dir="ltr">{student.email}</p>
-                        : <p className="text-xs text-slate-500">לא צפה בסרטון זה</p>}
+                        : <p className="text-xs text-slate-500">אין צפייה בסרטון זה</p>}
                     </div>
                   </div>
                   {metric && (

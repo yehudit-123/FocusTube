@@ -128,13 +128,13 @@ export const AccessibilityWidget: React.FC = () => {
   return (
     <>
       <a className="skip-to-content" href="#main-content">
-        דלג לתוכן הראשי
+        דילוג לתוכן הראשי
       </a>
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         className="fixed bottom-5 left-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/80 bg-indigo-600 text-white shadow-xl shadow-black/30 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
-        aria-label={isOpen ? 'סגור תפריט נגישות' : 'פתח תפריט נגישות'}
+        aria-label={isOpen ? 'סגירת תפריט נגישות' : 'פתיחת תפריט נגישות'}
         aria-expanded={isOpen}
         aria-controls="accessibility-panel"
       >
@@ -156,7 +156,7 @@ export const AccessibilityWidget: React.FC = () => {
               type="button"
               onClick={() => setIsOpen(false)}
               className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 hover:text-white"
-              aria-label="סגור"
+              aria-label="סגירה"
             >
               <X className="h-5 w-5" />
             </button>
@@ -167,7 +167,7 @@ export const AccessibilityWidget: React.FC = () => {
               type="button"
               onClick={() => updateSetting('fontScale', Math.min(1.5, settings.fontScale + 0.1))}
               className={controlClass()}
-              aria-label="הגדל גופן"
+              aria-label="הגדלת גופן"
             >
               <Plus className="h-5 w-5" />
               הגדלת טקסט
@@ -176,7 +176,7 @@ export const AccessibilityWidget: React.FC = () => {
               type="button"
               onClick={() => updateSetting('fontScale', Math.max(0.8, settings.fontScale - 0.1))}
               className={controlClass()}
-              aria-label="הקטן גופן"
+              aria-label="הקטנת גופן"
             >
               <Minus className="h-5 w-5" />
               הקטנת טקסט

@@ -153,10 +153,10 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                     onClick={() => onAddVideo(item.video.id)}
                     disabled={isBusy}
                     className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium disabled:opacity-50"
-                    aria-label={`הוסף את ${item.video.title} לכיתה`}
+                    aria-label={`הוספת ${item.video.title} לכיתה`}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    הוסף
+                    הוספה
                   </button>
                 </li>
               ))}
@@ -210,16 +210,16 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                     </IconButton>
                   )}
                   {isRemovedForTeacher && (
-                    <IconButton label="שחזר לכיתה" tone="emerald" disabled={isBusy} onClick={() => onRestoreVideo(contentId)}>
+                    <IconButton label="שחזור לכיתה" tone="emerald" disabled={isBusy} onClick={() => onRestoreVideo(contentId)}>
                       <RotateCcw className="w-3.5 h-3.5" />
                     </IconButton>
                   )}
                   {fadedLabel ? (
-                    <IconButton label="מחק לצמיתות מהכיתה" tone="rose" disabled={isBusy} onClick={() => setConfirmPurge(entry)}>
+                    <IconButton label="מחיקה לצמיתות מהכיתה" tone="rose" disabled={isBusy} onClick={() => setConfirmPurge(entry)}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </IconButton>
                   ) : canManage && (
-                    <IconButton label={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'} tone="rose" disabled={isBusy} onClick={handleRemove}>
+                    <IconButton label={isTeacherOwner ? 'הסרה מהכיתה' : 'הסרת סרטון מהכיתה'} tone="rose" disabled={isBusy} onClick={handleRemove}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </IconButton>
                   )}
@@ -265,7 +265,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 disabled:opacity-50"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              <span>שחזר לכיתה</span>
+                              <span>שחזור לכיתה</span>
                             </button>
                           )}
                           {fadedLabel && (
@@ -276,7 +276,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 disabled:opacity-50"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>מחק לצמיתות מהכיתה</span>
+                              <span>מחיקה לצמיתות מהכיתה</span>
                             </button>
                           )}
                         </>
@@ -293,8 +293,8 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                       onClick={handleRemove}
                       disabled={isBusy}
                       className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 backdrop-blur-sm disabled:opacity-50"
-                      title={isTeacherOwner ? 'הסר מהכיתה' : 'הסר סרטון מהכיתה'}
-                      aria-label={`הסר את ${item.video.title} מהכיתה`}
+                      title={isTeacherOwner ? 'הסרה מהכיתה' : 'הסרת סרטון מהכיתה'}
+                      aria-label={`הסרת ${item.video.title} מהכיתה`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -348,7 +348,7 @@ export const ClassVideosTab: React.FC<ClassVideosTabProps> = ({
                 disabled={isBusy}
                 className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm disabled:opacity-50"
               >
-                מחק לצמיתות
+                מחיקה לצמיתות
               </button>
             </div>
           </div>
