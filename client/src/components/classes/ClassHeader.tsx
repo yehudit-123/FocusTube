@@ -15,7 +15,6 @@ export const ClassHeader: React.FC<ClassHeaderProps> = ({ classroom, onDelete })
   const [copied, setCopied] = useState(false);
   const isTeacherClass = classroom.role === 'teacher';
   const isOwner = classroom.membership === 'owner';
-console.log("classroom.membership" ,classroom.membership)
   const copyCode = () => {
     navigator.clipboard.writeText(classroom.join_code);
     setCopied(true);

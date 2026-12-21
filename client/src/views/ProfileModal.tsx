@@ -5,7 +5,7 @@
 
 import React, { useState, useRef } from 'react';
 import { User } from '../types';
-import { api, setStoredUser } from '../services/api';
+import { api, setStoredToken, setStoredUser } from '../services/api';
 import { X, Key, Trash2, Camera, Loader2 } from 'lucide-react';
 import { UserAvatar } from '../components/UserAvatar';
 import { QuotaInfo } from '../components/QuotaInfo';
@@ -100,10 +100,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setPwdError(null);
 
     try {
-      await api.changePassword({
+      const authRes = await api.changePassword({
         current_password: currentPassword,
         new_password: newPassword,
       });
+      // The old token was revoked; the new one keeps this device logged in.
+      setStoredToken(authRes.access_token);
       const updatedUser = { ...user, has_password: true };
       setStoredUser(updatedUser);
       onUserUpdated(updatedUser);

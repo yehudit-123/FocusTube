@@ -4,8 +4,9 @@ POST /api/auth/password-reset/request  — public. 503 no provider, 404 no accou
                                           verified, 429 already requested this hour, else 200 and
                                           the link is sent. Every answer carries a Hebrew message.
 POST /api/auth/password-reset/validate — public; checks a token without consuming it.
-POST /api/auth/password-reset/confirm  — public; sets the new password with a single-use token and
-                                          returns the same response as /api/auth/login.
+POST /api/auth/password-reset/confirm  — public; sets the new password with a single-use token, revokes
+                                          the user's existing tokens and returns the same response
+                                          as /api/auth/login.
 
 Only SHA-256 hashes of tokens and emails are stored. Tokens, links, emails and passwords are
 never logged.
@@ -30,7 +31,13 @@ from server.app.models.user import (
     PasswordResetValidateRequest,
 )
 from server.app.services import login_lockout
-from server.app.services.auth_service import create_access_token, hash_password, verify_password
+from server.app.services.auth_service import (
+    BUMP_TOKEN_VERSION,
+    hash_password,
+    login_response,
+    token_version,
+    verify_password,
+)
 from server.app.services.email_service import email_provider_configured, send_email_best_effort
 from server.app.services.notification_emails import build_password_changed_email, build_password_reset_email
 
@@ -205,11 +212,11 @@ async def confirm_password_reset(req: PasswordResetConfirmRequest, background_ta
     if not claimed:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"message": INVALID_TOKEN_MESSAGE})
 
-    await db.users.update_one({"id": user["id"]}, {"$set": {"password_hash": new_hash}})
+    # Revokes every existing token; the response below logs in at the new version.
+    await db.users.update_one({"id": user["id"]}, {"$set": {"password_hash": new_hash}, **BUMP_TOKEN_VERSION})
     await login_lockout.reset(db, user["email"])
 
     subject, html = build_password_changed_email(user.get("display_name"), user["email"])
     background_tasks.add_task(send_email_best_effort, user["email"], subject, html)
 
-    access_token = create_access_token({"sub": user["id"], "email": user["email"]})
-    return LoginResponse(access_token=access_token, token_type="bearer", expires_in=86400)
+    return login_response(user, token_version(user) + 1)

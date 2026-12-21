@@ -2,7 +2,9 @@
 
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status, Response
+from typing import Optional
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Response
+from fastapi.security import HTTPAuthorizationCredentials
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2 import id_token
@@ -16,7 +18,14 @@ from server.app.models.user import (
     LoginResponse,
     UserResponse,
 )
-from server.app.services.auth_service import hash_password, verify_password, create_access_token
+from server.app.services.auth_service import (
+    BUMP_TOKEN_VERSION,
+    hash_password,
+    login_response,
+    security_bearer,
+    user_from_token_or_none,
+    verify_password,
+)
 from server.app.services import login_lockout
 from server.app.services.email_service import send_email_best_effort
 from server.app.services.notification_emails import build_welcome_email
@@ -94,12 +103,7 @@ async def login(req: LoginRequest):
         )
 
     await login_lockout.reset(db, email_clean)
-    token = create_access_token({"sub": user["id"], "email": email_clean})
-    return LoginResponse(
-        access_token=token,
-        token_type="bearer",
-        expires_in=86400
-    )
+    return login_response(user)
 
 
 @router.post("/google", response_model=LoginResponse)
@@ -165,15 +169,14 @@ async def google_login(req: GoogleLoginRequest, background_tasks: BackgroundTask
         subject, html = build_welcome_email(user.get("display_name"), email_clean)
         background_tasks.add_task(send_email_best_effort, email_clean, subject, html)
 
-    token = create_access_token({"sub": user["id"], "email": email_clean})
-    return LoginResponse(
-        access_token=token,
-        token_type="bearer",
-        expires_in=86400,
-    )
+    return login_response(user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout():
-    # Client drops the token. Stateless JWT logout.
+async def logout(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer)):
+    # Revokes every token of the user (all devices). An expired, invalid or already revoked
+    # token has nothing left to revoke, so logout still succeeds; the client drops the token.
+    user = await user_from_token_or_none(credentials)
+    if user:
+        await get_db().users.update_one({"id": user["id"]}, BUMP_TOKEN_VERSION)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

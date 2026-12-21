@@ -46,7 +46,7 @@ class GoogleLoginRequest(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    expires_in: int = 86400  # 24 hours in seconds
+    expires_in: int  # seconds, settings.JWT_EXPIRATION_SECONDS (set by auth_service.login_response)
 
 
 class UserResponse(BaseModel):

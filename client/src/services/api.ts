@@ -252,8 +252,12 @@ export const api = {
   deleteAvatar: () =>
     request<User>('/api/users/me/avatar', { method: 'DELETE' }),
 
+  // Revokes every token of the user, this one included, and returns a fresh one to store.
   changePassword: (data: { current_password: string; new_password: string }) =>
-    request<{ message: string }>('/api/users/me/change-password', { method: 'POST', body: JSON.stringify(data) }),
+    request<{ access_token: string; token_type: string; expires_in: number }>('/api/users/me/change-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   deleteAccount: () =>
     request<{ message: string }>('/api/users/me', { method: 'DELETE' }),
