@@ -9,6 +9,7 @@ import { api, setStoredUser } from '../services/api';
 import { X, Key, Trash2, Camera, Loader2 } from 'lucide-react';
 import { UserAvatar } from '../components/UserAvatar';
 import { QuotaInfo } from '../components/QuotaInfo';
+import { PASSWORD_MAX_LENGTH } from '../utils/passwordRules';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -76,6 +77,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
     if (newPassword.length < 8) {
       setPwdError('סיסמה חדשה חייבת להכיל לפחות 8 תווים');
+      return;
+    }
+
+    if (newPassword.length > PASSWORD_MAX_LENGTH) {
+      setPwdError(`סיסמה חדשה יכולה להכיל לכל היותר ${PASSWORD_MAX_LENGTH} תווים`);
       return;
     }
 
@@ -330,6 +336,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="סיסמה חדשה (לפחות 8 תווים)"
+              maxLength={PASSWORD_MAX_LENGTH}
               dir="ltr"
               className="w-full px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm text-left focus:outline-none focus:border-indigo-500"
             />

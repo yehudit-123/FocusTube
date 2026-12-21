@@ -13,6 +13,7 @@ import { PostRegisterVerifyPrompt } from '../components/PostRegisterVerifyPrompt
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { Logo } from '../components/Logo';
 import { LegalLinks } from '../components/LegalLinks';
+import { PASSWORD_MAX_LENGTH } from '../utils/passwordRules';
 
 interface RegisterViewProps {
   onRegisterSuccess: (user: User) => void;
@@ -42,6 +43,10 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     }
     if (password.length < 8) {
       setErrorMessage('על הסיסמה להכיל לפחות 8 תווים');
+      return;
+    }
+    if (password.length > PASSWORD_MAX_LENGTH) {
+      setErrorMessage(`על הסיסמה להכיל לכל היותר ${PASSWORD_MAX_LENGTH} תווים`);
       return;
     }
     if (!/[A-Za-zא-ת]/.test(password)) {
@@ -180,6 +185,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 placeholder="••••••••"
                 required
                 minLength={8}
+                maxLength={PASSWORD_MAX_LENGTH}
                 disabled={isLoading}
                 dir="ltr"
                 className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors text-left"
