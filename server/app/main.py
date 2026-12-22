@@ -64,7 +64,9 @@ app = FastAPI(
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows requests from client container and dev servers
+    allow_origins=[ "https://focustube.hopto.org",
+        "http://localhost:5173",
+        "http://localhost:3000",], 
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
